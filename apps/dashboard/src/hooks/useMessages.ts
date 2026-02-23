@@ -1,0 +1,115 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
+
+interface Message {
+  id: string;
+  conversation_id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  whatsapp_message_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+interface ConversationDetail {
+  id: string;
+  organization_id: string;
+  phone_number: string;
+  contact_name: string | null;
+  status: 'active' | 'handoff' | 'resolved' | 'archived';
+  lead_id: string | null;
+  summary: string | null;
+  messages: Message[];
+  lead: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    company: string | null;
+    phone_number: string;
+    score: number;
+    status: string;
+    company_size: string | null;
+    budget: string | null;
+    timeline: string | null;
+    interest: string | null;
+    pain_points: string | null;
+    notes: string | null;
+  } | null;
+  handoff: {
+    id: string;
+    reason: string | null;
+    status: string;
+    assigned_to: string | null;
+    created_at: string;
+  } | null;
+}
+
+export function useMessages(conversationId: string | null) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversation, setConversation] = useState<ConversationDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchMessages = useCallback(async () => {
+    if (!conversationId) {
+      setMessages([]);
+      setConversation(null);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await api.get<ConversationDetail>(`/api/conversations/${conversationId}`);
+      setConversation(res);
+      setMessages(res.messages);
+    } catch {
+      // Silently fail
+    } finally {
+      setLoading(false);
+    }
+  }, [conversationId]);
+
+  useEffect(() => {
+    fetchMessages();
+  }, [fetchMessages]);
+
+  useEffect(() => {
+    if (!conversationId) return;
+
+    const channel = supabase
+      .channel(`messages-${conversationId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          const newMsg = payload.new as Message;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === newMsg.id)) return prev;
+            return [...prev, newMsg];
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [conversationId]);
+
+  const sendMessage = useCallback(
+    async (content: string) => {
+      if (!conversationId) return;
+      await api.post(`/api/conversations/${conversationId}/send`, { content });
+    },
+    [conversationId]
+  );
+
+  return { messages, conversation, loading, sendMessage, refetch: fetchMessages };
+}
