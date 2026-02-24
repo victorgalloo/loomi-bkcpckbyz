@@ -16,5 +16,5 @@ RUN cd packages/shared && npx tsc
 WORKDIR /app/apps/server
 RUN mkdir -p auth_sessions
 
-EXPOSE 3001
+EXPOSE ${PORT:-3001}
 CMD ["npx", "tsx", "src/index.ts"]

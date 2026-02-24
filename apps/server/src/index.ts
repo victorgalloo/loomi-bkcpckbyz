@@ -25,8 +25,8 @@ async function main() {
   app.get('/health', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }));
   app.route('/api', apiRoutes);
 
-  serve({ fetch: app.fetch, port: config.PORT }, (info) => {
-    logger.info(`🚀 Loomi server on http://localhost:${info.port}`);
+  serve({ fetch: app.fetch, port: config.PORT, hostname: '0.0.0.0' }, (info) => {
+    logger.info(`🚀 Loomi server on http://0.0.0.0:${info.port}`);
   });
 }
 
