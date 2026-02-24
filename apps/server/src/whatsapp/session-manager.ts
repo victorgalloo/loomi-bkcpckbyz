@@ -36,18 +36,27 @@ export const sessionManager = {
     logger.info({ orgId }, 'Starting WhatsApp connection...');
 
     const authDir = getAuthDir(orgId);
+    
+    // Clear stale auth on fresh connect attempts (no creds.me means not paired)
+    const credsPath = path.join(authDir, 'creds.json');
+    if (fs.existsSync(credsPath)) {
+      try {
+        const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
+        if (!creds.me) {
+          logger.info({ orgId }, 'Clearing stale unpaired auth state');
+          fs.rmSync(authDir, { recursive: true, force: true });
+        }
+      } catch {
+        fs.rmSync(authDir, { recursive: true, force: true });
+      }
+    }
+    
     fs.mkdirSync(authDir, { recursive: true });
 
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
-    // Skip fetchLatestBaileysVersion — it hits GitHub and hangs on IPv6
-    // Use the built-in version from baileys v7
-    const version: [number, number, number] = [2, 3000, 1027934701];
-    logger.info({ version }, 'Using Baileys built-in version');
-
-    logger.info({ version, authDir }, 'Creating WASocket...');
+    logger.info({ orgId, authDir, hasCreds: !!state.creds.me }, 'Creating WASocket...');
     const socket = makeWASocket({
-      version,
       auth: {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, logger as any),
@@ -73,9 +82,10 @@ export const sessionManager = {
         const boom = lastDisconnect?.error as Boom | undefined;
         const statusCode = boom?.output?.statusCode ?? 0;
         const errorMsg = boom?.message || lastDisconnect?.error?.message || 'Unknown';
+        const errorStack = lastDisconnect?.error?.stack || boom?.stack || '';
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-        logger.info({ orgId, statusCode, errorMsg, shouldReconnect }, 'WhatsApp connection closed');
+        logger.info({ orgId, statusCode, errorMsg, errorStack, shouldReconnect }, 'WhatsApp connection closed');
 
         if (shouldReconnect) {
           const attempts = reconnectAttempts.get(orgId) ?? 0;
