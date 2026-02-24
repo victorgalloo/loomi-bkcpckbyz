@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "dev": "turbo dev",
-    "build": "turbo build",
+    "build": "cd packages/shared && npx tsc",
     "lint": "turbo lint",
     "dev:server": "npm run dev --workspace=apps/server",
     "dev:dashboard": "npm run dev --workspace=apps/dashboard",
@@ -19,6 +19,7 @@
     "turbo": "^2",
     "typescript": "^5.7"
   },
+  "packageManager": "npm@10.9.4",
   "engines": {
     "node": ">=20"
   }
