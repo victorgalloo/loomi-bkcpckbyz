@@ -71,6 +71,8 @@ export const sessionManager = {
 
     socket.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
+      // Log every connection update for debugging
+      console.log('[WA-DEBUG] connection.update:', JSON.stringify({ connection, qr: qr ? `${qr.length} chars` : null, error: lastDisconnect?.error?.message, stack: lastDisconnect?.error?.stack?.split('\n')[0] }));
 
       if (qr) {
         logger.info({ orgId, qrLength: qr.length }, 'QR code received!');
