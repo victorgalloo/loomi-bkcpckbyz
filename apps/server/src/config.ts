@@ -9,12 +9,13 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().min(1),
   SUPABASE_SERVICE_KEY: z.string().min(1),
 
-  // Anthropic — works with direct API or Databricks proxy
-  // For direct: ANTHROPIC_BASE_URL not needed, ANTHROPIC_API_KEY = sk-ant-...
-  // For Databricks: ANTHROPIC_BASE_URL = https://adb-xxx.azuredatabricks.net/serving-endpoints/anthropic
+  // Anthropic — works with direct API, Databricks, or Azure AI Foundry
+  // Direct: no BASE_URL, key = sk-ant-...
+  // Databricks: BASE_URL = https://adb-xxx.azuredatabricks.net/serving-endpoints/anthropic
+  // Azure Foundry: BASE_URL = https://xxx.services.ai.azure.com/anthropic/
   ANTHROPIC_BASE_URL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().min(1),
-  ANTHROPIC_MODEL: z.string().default('claude-sonnet-4-20250514'),
+  ANTHROPIC_MODEL: z.string().default('claude-opus-4-6'),
 
   // Baileys
   BAILEYS_AUTH_DIR: z.string().default('./auth_sessions'),

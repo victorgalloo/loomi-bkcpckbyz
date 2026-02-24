@@ -6,15 +6,20 @@ import { DEMO_CONFIG } from './demo-config.js';
 import { logger } from '../logger.js';
 
 const isDatabricks = config.ANTHROPIC_BASE_URL?.includes('databricks');
+const isAzureFoundry = config.ANTHROPIC_BASE_URL?.includes('services.ai.azure.com');
+
 const anthropic = new Anthropic({
   apiKey: config.ANTHROPIC_API_KEY,
   ...(config.ANTHROPIC_BASE_URL ? { baseURL: config.ANTHROPIC_BASE_URL } : {}),
-  ...(isDatabricks ? {
-    defaultHeaders: {
+  defaultHeaders: {
+    ...(isDatabricks ? {
       'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
       'x-databricks-disable-beta-headers': 'true',
-    },
-  } : {}),
+    } : {}),
+    ...(isAzureFoundry ? {
+      'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
+    } : {}),
+  },
 });
 
 // In-memory conversation store for demo (no DB needed)
