@@ -118,7 +118,7 @@ export function BusinessSettings() {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-text-secondary" />
             <Input
@@ -131,7 +131,7 @@ export function BusinessSettings() {
           <Button
             onClick={handleScan}
             disabled={scanning || !form.website_url}
-            className="bg-[#25D366] hover:bg-[#20BD5A] text-white shrink-0"
+            className="bg-[#25D366] hover:bg-[#20BD5A] text-white shrink-0 w-full sm:w-auto"
           >
             {scanning ? (
               <>
@@ -173,7 +173,7 @@ export function BusinessSettings() {
             </div>
 
             {/* Quick summary */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {scanResult.products_services?.length > 0 && (
                 <div className="flex items-center gap-2 rounded-lg bg-white border border-wa-border px-3 py-2">
                   <Package className="h-4 w-4 text-[#25D366]" />

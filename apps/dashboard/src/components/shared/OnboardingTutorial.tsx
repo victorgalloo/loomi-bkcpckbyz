@@ -226,11 +226,11 @@ function TooltipCard({
   return (
     <div
       className={`
-        fixed z-[9999] w-[360px] max-w-[90vw]
+        fixed z-[9999] w-[360px] max-w-[calc(100vw-2rem)]
         ${isCenter ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2' : ''}
-        ${step.position === 'right' ? 'top-1/2 left-[92px] -translate-y-1/2' : ''}
-        ${step.position === 'left' ? 'top-1/2 right-8 -translate-y-1/2' : ''}
-        ${step.position === 'bottom' ? 'bottom-8 left-1/2 -translate-x-1/2' : ''}
+        ${step.position === 'right' ? 'top-1/2 left-4 md:left-[92px] -translate-y-1/2' : ''}
+        ${step.position === 'left' ? 'top-1/2 right-4 -translate-y-1/2' : ''}
+        ${step.position === 'bottom' ? 'bottom-20 md:bottom-8 left-1/2 -translate-x-1/2' : ''}
       `}
     >
       <div className="rounded-2xl bg-white shadow-2xl border border-wa-border overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">

@@ -196,10 +196,10 @@ export default function SettingsPage() {
         <RestartTutorialButton />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
         <div className="mx-auto max-w-2xl">
           <Tabs defaultValue="business">
-            <TabsList className="mb-6">
+            <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap">
               <TabsTrigger value="business">Negocio</TabsTrigger>
               <TabsTrigger value="products">Productos</TabsTrigger>
               <TabsTrigger value="faqs">Preguntas frecuentes</TabsTrigger>
