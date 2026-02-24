@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { api } from '@/lib/api';
+import { RestartTutorialButton } from '@/components/shared/OnboardingTutorial';
 
 interface Product {
   name: string;
@@ -191,6 +192,9 @@ export default function SettingsPage() {
   return (
     <div className="flex h-full flex-col">
       <Header title="Ajustes" />
+      <div className="flex justify-end px-6 pt-2">
+        <RestartTutorialButton />
+      </div>
 
       <div className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-2xl">

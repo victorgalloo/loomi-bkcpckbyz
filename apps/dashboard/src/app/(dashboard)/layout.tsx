@@ -2,6 +2,7 @@
 
 import { AuthGuard } from '@/components/shared/AuthGuard';
 import { Sidebar } from '@/components/shared/Sidebar';
+import { OnboardingTutorial } from '@/components/shared/OnboardingTutorial';
 
 export default function DashboardLayout({
   children,
@@ -16,6 +17,7 @@ export default function DashboardLayout({
         </div>
         <main className="flex-1 overflow-hidden">{children}</main>
       </div>
+      <OnboardingTutorial />
     </AuthGuard>
   );
 }
