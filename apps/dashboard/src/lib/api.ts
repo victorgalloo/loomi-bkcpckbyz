@@ -4,50 +4,27 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await supabase.auth.getSession();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
   if (session?.access_token) {
-    headers['Authorization'] = `Bearer ${session.access_token}`;
+    return { Authorization: `Bearer ${session.access_token}` };
   }
-  return headers;
+  return {};
 }
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
-  const headers = await getAuthHeaders();
+  const authHeaders = await getAuthHeaders();
 
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
-      ...headers,
+      'Content-Type': 'application/json',
+      ...authHeaders,
       ...options?.headers,
     },
   });
 
-  if (res.status === 401) {
-    // Token expired — try refreshing session
-    const { data: { session } } = await supabase.auth.refreshSession();
-    if (session?.access_token) {
-      const retryRes = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers: {
-          ...headers,
-          'Authorization': `Bearer ${session.access_token}`,
-          ...options?.headers,
-        },
-      });
-      if (retryRes.ok) return retryRes.json();
-    }
-    // Still failing — redirect to login
-    if (typeof window !== 'undefined') {
-      window.location.href = '/login';
-    }
-    throw new Error('Sesión expirada');
-  }
-
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error del servidor' }));
-    throw new Error(error.message || error.error || `Error ${res.status}`);
+    throw new Error(error.error || error.message || `Error ${res.status}`);
   }
 
   return res.json();
