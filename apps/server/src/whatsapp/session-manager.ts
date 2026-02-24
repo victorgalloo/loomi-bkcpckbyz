@@ -1,8 +1,8 @@
 import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
+  fetchLatestBaileysVersion,
   DisconnectReason,
-  Browsers,
   type WASocket,
 } from 'baileys';
 import { Boom } from '@hapi/boom';
@@ -55,13 +55,18 @@ export const sessionManager = {
 
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
-    logger.info({ orgId, authDir, hasCreds: !!state.creds.me }, 'Creating WASocket...');
+    // Fetch real WA Web version (like OpenClaw does)
+    const { version } = await fetchLatestBaileysVersion();
+    logger.info({ orgId, authDir, hasCreds: !!state.creds.me, version }, 'Creating WASocket...');
     const socket = makeWASocket({
       auth: {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, logger as any),
       },
-      browser: Browsers.macOS('Chrome'),
+      version,
+      browser: ['Loomi', 'Chrome', '1.0.0'],
+      syncFullHistory: false,
+      markOnlineOnConnect: false,
       logger: logger as any,
     });
     logger.info({ orgId }, 'WASocket created, waiting for events...');
