@@ -12,7 +12,8 @@
     "dev:server": "npm run dev --workspace=apps/server",
     "dev:dashboard": "npm run dev --workspace=apps/dashboard",
     "build:server": "npm run build --workspace=apps/server",
-    "build:dashboard": "npm run build --workspace=apps/dashboard"
+    "build:dashboard": "npm run build --workspace=apps/dashboard",
+    "start": "cd apps/server && npx tsx src/index.ts"
   },
   "devDependencies": {
     "turbo": "^2",
