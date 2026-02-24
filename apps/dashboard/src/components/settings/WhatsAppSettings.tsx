@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Smartphone, CheckCircle2, XCircle, RefreshCw, Loader2, AlertTriangle, QrCode } from 'lucide-react';
+import { Smartphone, CheckCircle2, XCircle, RefreshCw, Loader2, AlertTriangle, QrCode, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
@@ -65,6 +65,15 @@ export function WhatsAppSettings() {
     } catch {}
   };
 
+  const handleReset = async () => {
+    if (!confirm('¿Seguro que quieres resetear la sesión de WhatsApp? Tendrás que volver a escanear el QR.')) return;
+    try {
+      await api.post('/api/whatsapp/reset');
+      setStatus({ status: 'disconnected', phone_number: null, qr_code: null });
+      setConnecting(false);
+    } catch {}
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -108,17 +117,24 @@ export function WhatsAppSettings() {
             )}
           </div>
           <div>
-            {isConnected ? (
-              <Button variant="outline" size="sm" onClick={handleDisconnect}>
-                <XCircle className="mr-1.5 h-4 w-4" />
-                Desconectar
-              </Button>
-            ) : !isConnecting ? (
-              <Button size="sm" onClick={handleConnect}>
-                <RefreshCw className="mr-1.5 h-4 w-4" />
-                Conectar
-              </Button>
-            ) : null}
+            <div className="flex gap-2">
+              {isConnected ? (
+                <Button variant="outline" size="sm" onClick={handleDisconnect}>
+                  <XCircle className="mr-1.5 h-4 w-4" />
+                  Desconectar
+                </Button>
+              ) : !isConnecting ? (
+                <Button size="sm" onClick={handleConnect}>
+                  <RefreshCw className="mr-1.5 h-4 w-4" />
+                  Conectar
+                </Button>
+              ) : null}
+              {(isConnected || isConnecting || status.status === 'error') && (
+                <Button variant="ghost" size="sm" onClick={handleReset} title="Resetear sesión">
+                  <RotateCcw className="h-4 w-4 text-red-500" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
