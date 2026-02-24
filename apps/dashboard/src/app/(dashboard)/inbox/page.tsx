@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { Suspense, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useConversations } from '@/hooks/useConversations';
 import { ConversationList } from '@/components/inbox/ConversationList';
@@ -9,6 +9,14 @@ import { LeadSidebar } from '@/components/inbox/LeadSidebar';
 import { useMessages } from '@/hooks/useMessages';
 
 export default function InboxPage() {
+  return (
+    <Suspense fallback={<div className="flex h-full items-center justify-center"><div className="animate-spin h-8 w-8 border-2 border-green-500 border-t-transparent rounded-full" /></div>}>
+      <InboxContent />
+    </Suspense>
+  );
+}
+
+function InboxContent() {
   const searchParams = useSearchParams();
   const initialConversation = searchParams.get('conversation');
 
