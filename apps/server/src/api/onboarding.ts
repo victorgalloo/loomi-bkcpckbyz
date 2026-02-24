@@ -3,103 +3,46 @@ import { getOrCreateDefaultOrg, getAgentConfig, upsertAgentConfig } from '../db/
 import { logger } from '../logger.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
+import { parseWebsite } from '../services/website-parser.js';
 
 const anthropic = new Anthropic({
   apiKey: config.ANTHROPIC_API_KEY,
   baseURL: config.ANTHROPIC_BASE_URL,
   defaultHeaders: {
     'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-    'x-databricks-disable-beta-headers': 'true',
   },
 });
 
 export const onboardingRoutes = new Hono();
 
-// Scrape a website and extract business info + products
+// Scrape a website and extract business info + products (v2 — multi-page smart parser)
 onboardingRoutes.post('/scrape-website', async (c) => {
   const { url } = await c.req.json();
   if (!url) return c.json({ error: 'URL requerida' }, 400);
 
   try {
-    // Fetch the website content
-    const response = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Loomi/1.0; +https://loomi.ai)' },
-      signal: AbortSignal.timeout(15000),
+    const data = await parseWebsite(url);
+
+    // Auto-save to agent config
+    const org = await getOrCreateDefaultOrg();
+    await upsertAgentConfig(org.id, {
+      business_name: data.business_name,
+      business_description: data.business_description,
+      industry: data.industry,
+      target_audience: data.target_audience,
+      tone: data.tone === 'mixed' ? 'casual' : data.tone,
+      language: data.language || 'es-MX',
+      products_services: data.products_services,
+      faqs: data.faqs,
     });
-    
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const html = await response.text();
-
-    // Strip HTML tags, scripts, styles — get clean text
-    const cleanText = html
-      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-      .replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, '')
-      .replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&[a-z]+;/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 8000); // Limit context
-
-    // Use Claude to extract structured business info
-    const extraction = await anthropic.messages.create({
-      model: config.ANTHROPIC_MODEL,
-      max_tokens: 2048,
-      temperature: 0,
-      system: `Eres un asistente que extrae información de negocio de sitios web. 
-Analiza el contenido del sitio web y extrae la información en formato JSON.
-Responde SOLO con JSON válido, sin markdown ni texto extra.`,
-      messages: [{
-        role: 'user',
-        content: `Analiza este contenido de sitio web y extrae la información del negocio:
-
-${cleanText}
-
-Responde con este formato JSON exacto:
-{
-  "business_name": "nombre del negocio",
-  "business_description": "descripción breve (1-2 oraciones)",
-  "industry": "industria/sector",
-  "target_audience": "público objetivo",
-  "products_services": [
-    {
-      "name": "nombre del producto/servicio",
-      "description": "descripción breve",
-      "price": "precio si está disponible o ''",
-      "features": ["feature1", "feature2"]
-    }
-  ],
-  "faqs": [
-    {
-      "question": "pregunta frecuente",
-      "answer": "respuesta"
-    }
-  ]
-}
-
-Si no encuentras algún campo, déjalo vacío o con array vacío. Extrae TODOS los productos/servicios que encuentres.`
-      }],
-    });
-
-    const textBlock = extraction.content.find((b) => b.type === 'text');
-    const rawText = textBlock?.text ?? '{}';
-    
-    // Parse JSON (handle code blocks)
-    let parsed;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      const match = rawText.match(/```(?:json)?\s*([\s\S]*?)```/) || rawText.match(/\{[\s\S]*\}/);
-      parsed = JSON.parse(match?.[1] || match?.[0] || '{}');
-    }
 
     return c.json({
       success: true,
-      data: parsed,
+      data,
+      pages_scraped: 1 + (data as any)._subpages_count || 1,
     });
   } catch (error: any) {
-    logger.error({ error, url }, 'Website scrape failed');
+    logger.error({ error: error.message, url }, 'Website scrape failed');
     return c.json({ error: `No pude acceder al sitio: ${error.message}` }, 400);
   }
 });
