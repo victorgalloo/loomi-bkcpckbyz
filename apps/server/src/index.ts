@@ -6,23 +6,32 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger as honoLogger } from 'hono/logger';
 import { config } from './config.js';
-import { getOrCreateDefaultOrg, upsertAgentConfig, getAgentConfig } from './db/queries.js';
 import { apiRoutes } from './api/routes.js';
+import { generateDemoResponse } from './ai/demo-engine.js';
 import { logger } from './logger.js';
 
 async function main() {
-  const org = await getOrCreateDefaultOrg();
-  if (!(await getAgentConfig(org.id))) {
-    await upsertAgentConfig(org.id, { business_name: 'Mi Empresa' });
-  }
-  logger.info({ orgId: org.id }, 'Default org ready');
-
   const app = new Hono();
 
   app.use('*', cors({ origin: '*', credentials: true }));
   app.use('*', honoLogger());
 
   app.get('/health', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }));
+
+  // Public demo endpoint — no auth required
+  app.post('/api/test/demo', async (c) => {
+    const { message, conversation_id } = await c.req.json();
+    if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
+    try {
+      const res = await generateDemoResponse(message, conversation_id);
+      return c.json(res);
+    } catch (error) {
+      logger.error({ error }, 'Demo chat error');
+      return c.json({ error: 'Error al procesar el mensaje' }, 500);
+    }
+  });
+
+  // All other API routes require Supabase auth
   app.route('/api', apiRoutes);
 
   serve({ fetch: app.fetch, port: config.PORT, hostname: '0.0.0.0' }, (info) => {

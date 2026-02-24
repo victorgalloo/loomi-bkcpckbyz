@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { getOrCreateDefaultOrg, getAgentConfig, upsertAgentConfig } from '../db/queries.js';
+import { getAgentConfig, upsertAgentConfig } from '../db/queries.js';
+import { getAuth } from './middleware.js';
 import { logger } from '../logger.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
@@ -24,8 +25,8 @@ onboardingRoutes.post('/scrape-website', async (c) => {
     const data = await parseWebsite(url);
 
     // Auto-save to agent config
-    const org = await getOrCreateDefaultOrg();
-    await upsertAgentConfig(org.id, {
+    const { orgId } = getAuth(c);
+    await upsertAgentConfig(orgId, {
       business_name: data.business_name,
       business_description: data.business_description,
       industry: data.industry,
@@ -52,8 +53,8 @@ onboardingRoutes.post('/config-chat', async (c) => {
   const { message, current_config } = await c.req.json();
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
 
-  const org = await getOrCreateDefaultOrg();
-  const existingConfig = await getAgentConfig(org.id);
+  const { orgId } = getAuth(c);
+  const existingConfig = await getAgentConfig(orgId);
 
   const response = await anthropic.messages.create({
     model: config.ANTHROPIC_MODEL,
@@ -118,11 +119,11 @@ Sé amigable y guía al usuario para configurar todo lo necesario.`,
 
   // Apply updates if any
   if (parsed.needs_update && parsed.updates && Object.keys(parsed.updates).length > 0) {
-    await upsertAgentConfig(org.id, parsed.updates);
+    await upsertAgentConfig(orgId, parsed.updates);
     logger.info({ updates: Object.keys(parsed.updates) }, 'Config updated via chat');
   }
 
-  const updatedConfig = await getAgentConfig(org.id);
+  const updatedConfig = await getAgentConfig(orgId);
 
   return c.json({
     reply: parsed.reply || 'Configuración actualizada',
@@ -134,14 +135,14 @@ Sé amigable y guía al usuario para configurar todo lo necesario.`,
 // Save onboarding config (bulk update)
 onboardingRoutes.post('/save', async (c) => {
   const body = await c.req.json();
-  const org = await getOrCreateDefaultOrg();
-  const updated = await upsertAgentConfig(org.id, body);
+  const { orgId } = getAuth(c);
+  const updated = await upsertAgentConfig(orgId, body);
   return c.json({ success: true, config: updated });
 });
 
 // Get current config  
 onboardingRoutes.get('/config', async (c) => {
-  const org = await getOrCreateDefaultOrg();
-  const agentConfig = await getAgentConfig(org.id);
+  const { orgId } = getAuth(c);
+  const agentConfig = await getAgentConfig(orgId);
   return c.json({ config: agentConfig });
 });

@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
-import { getOrCreateDefaultOrg, getAgentConfig, getOrCreateConversation, addMessage, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
+import { getAgentConfig, getOrCreateConversation, addMessage, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
 import { generateResponse } from '../ai/engine.js';
 import { generateDemoResponse } from '../ai/demo-engine.js';
+import { getAuth } from './middleware.js';
 import { logger } from '../logger.js';
 
 export const testChatRoutes = new Hono();
 
-// Demo mode — Loomi selling itself, no config needed
+// Demo mode — Loomi selling itself, no config needed (public — auth applied in routes.ts but demo is exempt, see index.ts)
 testChatRoutes.post('/demo', async (c) => {
   const { message, conversation_id } = await c.req.json();
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
@@ -24,16 +25,16 @@ testChatRoutes.post('/chat', async (c) => {
   const { message, conversation_id } = await c.req.json();
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
 
-  const org = await getOrCreateDefaultOrg();
-  const agentConfig = await getAgentConfig(org.id);
+  const { orgId } = getAuth(c);
+  const agentConfig = await getAgentConfig(orgId);
   if (!agentConfig) return c.json({ error: 'Configura tu agente primero' }, 400);
 
   const phoneNumber = conversation_id || `test-${Date.now()}`;
-  const conv = await getOrCreateConversation(org.id, phoneNumber, 'Usuario de Prueba');
+  const conv = await getOrCreateConversation(orgId, phoneNumber, 'Usuario de Prueba');
 
   await addMessage(conv.id, 'user', message);
 
-  const lead = await getOrCreateLead(org.id, conv.id, phoneNumber);
+  const lead = await getOrCreateLead(orgId, conv.id, phoneNumber);
 
   try {
     const aiResponse = await generateResponse(agentConfig, conv.id);
@@ -43,7 +44,6 @@ testChatRoutes.post('/chat', async (c) => {
       lead_score_delta: aiResponse.lead_score_delta,
     });
 
-    // Update lead with extracted info
     const info = aiResponse.extracted_info;
     const leadUpdate: Record<string, any> = {};
     if (info.name) leadUpdate.name = info.name;
@@ -63,7 +63,7 @@ testChatRoutes.post('/chat', async (c) => {
     }
 
     if (aiResponse.needs_handoff && aiResponse.handoff_reason) {
-      await createHandoff(org.id, conv.id, aiResponse.handoff_reason);
+      await createHandoff(orgId, conv.id, aiResponse.handoff_reason);
     }
 
     return c.json({

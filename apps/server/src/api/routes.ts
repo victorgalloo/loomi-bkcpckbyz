@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { authMiddleware } from './middleware.js';
 import { conversationRoutes } from './conversations.js';
 import { leadRoutes } from './leads.js';
 import { settingsRoutes } from './settings.js';
@@ -8,6 +9,9 @@ import { whatsappRoutes } from './whatsapp.js';
 import { onboardingRoutes } from './onboarding.js';
 
 export const apiRoutes = new Hono();
+
+// All API routes require authentication
+apiRoutes.use('/*', authMiddleware);
 
 apiRoutes.route('/conversations', conversationRoutes);
 apiRoutes.route('/leads', leadRoutes);

@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
-import { listConversations, getConversation, getMessages, updateConversation, addMessage, getOrCreateDefaultOrg } from '../db/queries.js';
+import { listConversations, getConversation, getMessages, updateConversation, addMessage } from '../db/queries.js';
+import { getAuth } from './middleware.js';
 
 export const conversationRoutes = new Hono();
 
 conversationRoutes.get('/', async (c) => {
-  const org = await getOrCreateDefaultOrg();
+  const { orgId } = getAuth(c);
   const status = c.req.query('status');
-  const conversations = await listConversations(org.id, status);
+  const conversations = await listConversations(orgId, status);
   return c.json({ data: conversations });
 });
 

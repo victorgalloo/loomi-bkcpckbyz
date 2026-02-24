@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
-import { listHandoffs, updateHandoff, getOrCreateDefaultOrg } from '../db/queries.js';
+import { listHandoffs, updateHandoff } from '../db/queries.js';
+import { getAuth } from './middleware.js';
 
 export const handoffRoutes = new Hono();
 
 handoffRoutes.get('/', async (c) => {
-  const org = await getOrCreateDefaultOrg();
+  const { orgId } = getAuth(c);
   const status = c.req.query('status');
-  const handoffs = await listHandoffs(org.id, status || undefined);
+  const handoffs = await listHandoffs(orgId, status || undefined);
   return c.json({ data: handoffs });
 });
 

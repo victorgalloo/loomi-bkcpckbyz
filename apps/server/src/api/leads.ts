@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
-import { listLeads, getLead, updateLead, getOrCreateDefaultOrg } from '../db/queries.js';
+import { listLeads, getLead, updateLead } from '../db/queries.js';
+import { getAuth } from './middleware.js';
 
 export const leadRoutes = new Hono();
 
 leadRoutes.get('/', async (c) => {
-  const org = await getOrCreateDefaultOrg();
+  const { orgId } = getAuth(c);
   const status = c.req.query('status');
-  const leads = await listLeads(org.id, status || undefined);
+  const leads = await listLeads(orgId, status || undefined);
   return c.json({ data: leads });
 });
 

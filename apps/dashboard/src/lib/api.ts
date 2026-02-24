@@ -1,17 +1,30 @@
+import { supabase } from './supabase';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.access_token) {
+    return { Authorization: `Bearer ${session.access_token}` };
+  }
+  return {};
+}
+
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const authHeaders = await getAuthHeaders();
+
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...authHeaders,
       ...options?.headers,
     },
   });
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error del servidor' }));
-    throw new Error(error.message || `Error ${res.status}`);
+    throw new Error(error.error || error.message || `Error ${res.status}`);
   }
 
   return res.json();
