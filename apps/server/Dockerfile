@@ -1,30 +1,27 @@
-# Build from monorepo root: docker build -f apps/server/Dockerfile .
-FROM node:20-slim AS base
+FROM node:22-slim
+
 WORKDIR /app
 
-# Copy monorepo root files for workspace resolution
-COPY package.json package-lock.json* ./
-COPY packages/shared/package.json ./packages/shared/package.json
-COPY apps/server/package.json ./apps/server/package.json
+# Copy workspace root files
+COPY package.json package-lock.json turbo.json tsconfig.base.json ./
 
-# Install dependencies
-RUN npm ci --omit=dev --workspace=apps/server
+# Copy packages
+COPY packages/ ./packages/
 
-# Copy shared types
-COPY packages/shared/ ./packages/shared/
+# Copy server
+COPY apps/server/ ./apps/server/
 
-# Copy server source
-COPY apps/server/tsconfig.json ./apps/server/
-COPY apps/server/src/ ./apps/server/src/
+# Install all deps
+RUN npm ci
 
-# Create auth sessions directory
-RUN mkdir -p /app/apps/server/auth_sessions
+# Build shared types
+RUN cd packages/shared && npx tsc
 
 WORKDIR /app/apps/server
 
-ENV NODE_ENV=production
-ENV PORT=3001
+# Create auth dir
+RUN mkdir -p auth_sessions
 
 EXPOSE 3001
 
-CMD ["node", "--import", "tsx", "src/index.ts"]
+CMD ["npx", "tsx", "src/index.ts"]

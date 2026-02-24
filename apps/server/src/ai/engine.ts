@@ -6,14 +6,17 @@ import { getRecentMessages } from '../db/queries.js';
 import type { AgentConfig, AIResponse } from '@loomi/shared';
 import { logger } from '../logger.js';
 
-// Databricks-hosted Claude needs Bearer auth, not x-api-key
+// Support both direct Anthropic API and Databricks proxy
+const isDatabricks = config.ANTHROPIC_BASE_URL?.includes('databricks');
 const anthropic = new Anthropic({
   apiKey: config.ANTHROPIC_API_KEY,
-  baseURL: config.ANTHROPIC_BASE_URL,
-  defaultHeaders: {
-    'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-    'x-databricks-disable-beta-headers': 'true',
-  },
+  ...(config.ANTHROPIC_BASE_URL ? { baseURL: config.ANTHROPIC_BASE_URL } : {}),
+  ...(isDatabricks ? {
+    defaultHeaders: {
+      'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
+      'x-databricks-disable-beta-headers': 'true',
+    },
+  } : {}),
 });
 
 const MODEL = config.ANTHROPIC_MODEL;

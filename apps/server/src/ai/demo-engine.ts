@@ -5,13 +5,16 @@ import { parseAIResponse } from './lead-extractor.js';
 import { DEMO_CONFIG } from './demo-config.js';
 import { logger } from '../logger.js';
 
+const isDatabricks = config.ANTHROPIC_BASE_URL?.includes('databricks');
 const anthropic = new Anthropic({
   apiKey: config.ANTHROPIC_API_KEY,
-  baseURL: config.ANTHROPIC_BASE_URL,
-  defaultHeaders: {
-    'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-    'x-databricks-disable-beta-headers': 'true',
-  },
+  ...(config.ANTHROPIC_BASE_URL ? { baseURL: config.ANTHROPIC_BASE_URL } : {}),
+  ...(isDatabricks ? {
+    defaultHeaders: {
+      'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
+      'x-databricks-disable-beta-headers': 'true',
+    },
+  } : {}),
 });
 
 // In-memory conversation store for demo (no DB needed)
