@@ -32,30 +32,39 @@ function InboxContent() {
     setShowSidebar(false);
   }, []);
 
+  const handleBack = useCallback(() => {
+    setSelectedId(null);
+  }, []);
+
   return (
     <div className="flex h-full">
-      {/* Left Panel — Conversation List */}
-      <ConversationList
-        conversations={conversations.map((c) => ({
-          id: c.id,
-          phone_number: c.phone_number,
-          contact_name: c.contact_name,
-          status: c.status,
-          last_message_at: c.last_message_at,
-          last_message: c.last_message,
-          unread_count: c.unread_count,
-        }))}
-        selectedId={selectedId}
-        onSelect={handleSelect}
-        filter={filter}
-        onFilterChange={setFilter}
-      />
+      {/* Left Panel — Conversation List (hidden on mobile when chat selected) */}
+      <div className={`${selectedId ? 'hidden md:flex' : 'flex'} w-full md:w-[380px] md:shrink-0`}>
+        <ConversationList
+          conversations={conversations.map((c) => ({
+            id: c.id,
+            phone_number: c.phone_number,
+            contact_name: c.contact_name,
+            status: c.status,
+            last_message_at: c.last_message_at,
+            last_message: c.last_message,
+            unread_count: c.unread_count,
+          }))}
+          selectedId={selectedId}
+          onSelect={handleSelect}
+          filter={filter}
+          onFilterChange={setFilter}
+        />
+      </div>
 
-      {/* Right Panel — Chat View */}
-      <ChatView
-        conversationId={selectedId}
-        onToggleSidebar={() => setShowSidebar((s) => !s)}
-      />
+      {/* Right Panel — Chat View (hidden on mobile when no chat selected) */}
+      <div className={`${selectedId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0`}>
+        <ChatView
+          conversationId={selectedId}
+          onToggleSidebar={() => setShowSidebar((s) => !s)}
+          onBack={handleBack}
+        />
+      </div>
 
       {/* Optional Right Sidebar — Lead Info */}
       {showSidebar && conversation?.lead && (

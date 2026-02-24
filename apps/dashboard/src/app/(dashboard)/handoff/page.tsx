@@ -90,7 +90,7 @@ export default function HandoffPage() {
         <Badge variant="warning">{pendingHandoffs.length} pendientes</Badge>
       </Header>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-wa-green border-t-transparent" />
@@ -117,24 +117,26 @@ export default function HandoffPage() {
                   {pendingHandoffs.map((handoff) => (
                     <div
                       key={handoff.id}
-                      className="flex items-center gap-4 rounded-lg border border-wa-border bg-white p-4 shadow-sm"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-lg border border-wa-border bg-white p-4 shadow-sm"
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100">
-                        <UserRound className="h-5 w-5 text-yellow-600" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-wa-text-primary">
-                          {handoff.conversation?.contact_name || handoff.conversation?.phone_number || 'Contacto'}
-                        </p>
-                        {handoff.reason && (
-                          <p className="text-sm text-wa-text-secondary">{handoff.reason}</p>
-                        )}
-                        <div className="mt-1 flex items-center gap-1 text-xs text-wa-text-secondary">
-                          <Clock className="h-3 w-3" />
-                          {formatRelativeTime(handoff.created_at)}
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yellow-100">
+                          <UserRound className="h-5 w-5 text-yellow-600" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-wa-text-primary truncate">
+                            {handoff.conversation?.contact_name || handoff.conversation?.phone_number || 'Contacto'}
+                          </p>
+                          {handoff.reason && (
+                            <p className="text-sm text-wa-text-secondary truncate">{handoff.reason}</p>
+                          )}
+                          <div className="mt-1 flex items-center gap-1 text-xs text-wa-text-secondary">
+                            <Clock className="h-3 w-3" />
+                            {formatRelativeTime(handoff.created_at)}
+                          </div>
                         </div>
                       </div>
-                      <Button size="sm" onClick={() => handleAccept(handoff)}>
+                      <Button size="sm" onClick={() => handleAccept(handoff)} className="w-full sm:w-auto">
                         Aceptar
                       </Button>
                     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useCallback } from 'react';
-import { UserRound, Info, HandMetal, Bot } from 'lucide-react';
+import { UserRound, Info, HandMetal, Bot, ArrowLeft } from 'lucide-react';
 import { useMessages } from '@/hooks/useMessages';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 interface ChatViewProps {
   conversationId: string | null;
   onToggleSidebar?: () => void;
+  onBack?: () => void;
 }
 
 const statusLabels: Record<string, string> = {
@@ -28,7 +29,7 @@ const statusVariants: Record<string, 'success' | 'warning' | 'secondary' | 'outl
   archived: 'outline',
 };
 
-export function ChatView({ conversationId, onToggleSidebar }: ChatViewProps) {
+export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewProps) {
   const { messages, conversation, loading, sendMessage } = useMessages(conversationId);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -69,9 +70,14 @@ export function ChatView({ conversationId, onToggleSidebar }: ChatViewProps) {
   return (
     <div className="flex flex-1 flex-col">
       {/* Chat Header */}
-      <div className="flex h-14 items-center justify-between border-b border-wa-border bg-wa-hover px-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-wa-teal text-white">
+      <div className="flex h-14 items-center justify-between border-b border-wa-border bg-wa-hover px-2 md:px-4">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
+          {onBack && (
+            <button onClick={onBack} className="flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-wa-text-secondary hover:bg-wa-border">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          )}
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wa-teal text-white">
             <UserRound className="h-5 w-5" />
           </div>
           <div>
@@ -120,7 +126,7 @@ export function ChatView({ conversationId, onToggleSidebar }: ChatViewProps) {
       )}
 
       {/* Messages */}
-      <div className="wa-chat-bg flex-1 overflow-y-auto px-12 py-4">
+      <div className="wa-chat-bg flex-1 overflow-y-auto px-3 md:px-12 py-4">
         {messages.map((msg, idx) => (
           <MessageBubble
             key={msg.id}

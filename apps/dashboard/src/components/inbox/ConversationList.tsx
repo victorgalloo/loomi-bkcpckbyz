@@ -53,7 +53,7 @@ export function ConversationList({
   }, [conversations, search]);
 
   return (
-    <div className="flex h-full w-[380px] flex-col border-r border-wa-border bg-white">
+    <div className="flex h-full w-full flex-col border-r border-wa-border bg-white">
       {/* Header */}
       <div className="flex h-14 items-center justify-between bg-wa-hover px-4">
         <h2 className="text-lg font-semibold text-wa-text-primary">Chats</h2>
