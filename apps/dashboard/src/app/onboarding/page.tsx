@@ -1,134 +1,520 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthGuard } from '@/components/shared/AuthGuard';
-import { StepConnectWhatsApp } from '@/components/onboarding/StepConnectWhatsApp';
-import { StepBusinessInfo } from '@/components/onboarding/StepBusinessInfo';
-import { StepProducts } from '@/components/onboarding/StepProducts';
-import { StepTestBot } from '@/components/onboarding/StepTestBot';
+import {
+  Globe, Loader2, Plus, Trash2, ArrowRight, ArrowLeft,
+  Bot, Sparkles, SendHorizontal, Check, MessageSquare,
+  Briefcase, Package, Sliders, Zap,
+} from 'lucide-react';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/utils';
 
-const steps = [
-  { label: 'WhatsApp', number: 1 },
-  { label: 'Negocio', number: 2 },
-  { label: 'Productos', number: 3 },
-  { label: 'Prueba', number: 4 },
+interface Product {
+  name: string;
+  description: string;
+  price: string;
+  features: string[];
+}
+
+interface FAQ {
+  question: string;
+  answer: string;
+}
+
+interface AgentConfig {
+  business_name: string;
+  business_description: string;
+  industry: string;
+  target_audience: string;
+  products_services: Product[];
+  faqs: FAQ[];
+  tone: string;
+  custom_personality: string;
+  sales_mode: string;
+  qualification_questions: number;
+}
+
+const STEPS = [
+  { id: 'welcome', icon: Zap, title: 'Bienvenido' },
+  { id: 'business', icon: Briefcase, title: 'Tu negocio' },
+  { id: 'products', icon: Package, title: 'Productos' },
+  { id: 'personality', icon: Sliders, title: 'Personalidad' },
+  { id: 'test', icon: MessageSquare, title: 'Prueba' },
 ];
 
 export default function OnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1);
   const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [scraping, setScraping] = useState(false);
 
-  const handleBusinessComplete = useCallback(
-    async (data: {
-      business_name: string;
-      business_description: string;
-      industry: string;
-      target_audience: string;
-    }) => {
-      try {
-        await api.put('/api/settings', data);
-      } catch {
-        // Continue anyway
-      }
-      setCurrentStep(3);
-    },
-    []
-  );
+  const [config, setConfig] = useState<AgentConfig>({
+    business_name: '',
+    business_description: '',
+    industry: '',
+    target_audience: '',
+    products_services: [],
+    faqs: [],
+    tone: 'casual',
+    custom_personality: '',
+    sales_mode: 'flexible',
+    qualification_questions: 3,
+  });
 
-  const handleProductsComplete = useCallback(
-    async (data: {
-      products: { name: string; description: string; price: string }[];
-      faqs: { question: string; answer: string }[];
-    }) => {
-      try {
-        await api.put('/api/settings/agent', {
-          products_services: data.products.map((p) => ({ ...p, features: [] })),
-          faqs: data.faqs,
+  // Config chat state
+  const [chatMessages, setChatMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  // Test chat state
+  const [testMessages, setTestMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [testInput, setTestInput] = useState('');
+  const [testSending, setTestSending] = useState(false);
+  const [testConvId, setTestConvId] = useState<string>();
+  const testBottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages]);
+
+  useEffect(() => {
+    testBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [testMessages]);
+
+  const updateConfig = (updates: Partial<AgentConfig>) => {
+    setConfig((prev) => ({ ...prev, ...updates }));
+  };
+
+  // Website scraping
+  const handleScrape = async () => {
+    if (!websiteUrl) return;
+    setScraping(true);
+    try {
+      const res = await api.post<{ success: boolean; data: any }>('/api/onboarding/scrape-website', { url: websiteUrl });
+      if (res.success && res.data) {
+        updateConfig({
+          business_name: res.data.business_name || config.business_name,
+          business_description: res.data.business_description || config.business_description,
+          industry: res.data.industry || config.industry,
+          target_audience: res.data.target_audience || config.target_audience,
+          products_services: res.data.products_services?.length ? res.data.products_services : config.products_services,
+          faqs: res.data.faqs?.length ? res.data.faqs : config.faqs,
         });
-      } catch {
-        // Continue anyway
+        setStep(1); // Jump to business step
       }
-      setCurrentStep(4);
-    },
-    []
-  );
+    } catch (e: any) {
+      alert(e.message || 'Error al analizar el sitio');
+    } finally {
+      setScraping(false);
+    }
+  };
 
-  const handleFinish = useCallback(() => {
-    router.push('/inbox');
-  }, [router]);
+  // Config chat
+  const handleConfigChat = async () => {
+    const text = chatInput.trim();
+    if (!text || chatSending) return;
+    setChatMessages((m) => [...m, { role: 'user', content: text }]);
+    setChatInput('');
+    setChatSending(true);
+    try {
+      const res = await api.post<{ reply: string; current_config: any; updates_applied: any }>('/api/onboarding/config-chat', {
+        message: text,
+        current_config: config,
+      });
+      setChatMessages((m) => [...m, { role: 'assistant', content: res.reply }]);
+      if (res.current_config) {
+        setConfig((prev) => ({ ...prev, ...res.current_config }));
+      }
+    } catch {
+      setChatMessages((m) => [...m, { role: 'assistant', content: 'Error de conexión.' }]);
+    } finally {
+      setChatSending(false);
+    }
+  };
+
+  // Test chat  
+  const handleTestChat = async () => {
+    const text = testInput.trim();
+    if (!text || testSending) return;
+    setTestMessages((m) => [...m, { role: 'user', content: text }]);
+    setTestInput('');
+    setTestSending(true);
+    try {
+      const res = await api.post<{ reply: string; conversation_id: string }>('/api/test/chat', {
+        message: text,
+        conversation_id: testConvId,
+      });
+      setTestConvId(res.conversation_id);
+      setTestMessages((m) => [...m, { role: 'assistant', content: res.reply }]);
+    } catch {
+      setTestMessages((m) => [...m, { role: 'assistant', content: 'Error de conexión.' }]);
+    } finally {
+      setTestSending(false);
+    }
+  };
+
+  // Save and finish
+  const handleFinish = async () => {
+    setLoading(true);
+    try {
+      await api.post('/api/onboarding/save', config);
+      router.push('/test');
+    } catch {
+      alert('Error al guardar');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Product helpers
+  const addProduct = () => updateConfig({
+    products_services: [...config.products_services, { name: '', description: '', price: '', features: [] }],
+  });
+  const removeProduct = (i: number) => updateConfig({
+    products_services: config.products_services.filter((_, idx) => idx !== i),
+  });
+  const updateProduct = (i: number, updates: Partial<Product>) => {
+    const prods = [...config.products_services];
+    prods[i] = { ...prods[i], ...updates };
+    updateConfig({ products_services: prods });
+  };
 
   return (
-    <AuthGuard>
-      <div className="flex min-h-screen flex-col bg-wa-hover">
-        {/* Header */}
-        <header className="flex items-center justify-center border-b border-wa-border bg-wa-dark-header py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-wa-green">
-            <span className="text-lg font-bold text-white">L</span>
-          </div>
-          <span className="ml-3 text-lg font-semibold text-white">Loomi</span>
-        </header>
-
-        {/* Step Indicator */}
-        <div className="flex justify-center py-6">
-          <div className="flex items-center gap-2">
-            {steps.map((step, i) => (
-              <div key={step.number} className="flex items-center">
-                <div
-                  className={cn(
-                    'flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors',
-                    currentStep === step.number
-                      ? 'bg-wa-green text-white'
-                      : currentStep > step.number
-                        ? 'bg-wa-green/20 text-wa-green'
-                        : 'bg-wa-border text-wa-text-secondary'
-                  )}
-                >
-                  {currentStep > step.number ? '✓' : step.number}
-                </div>
-                <span
-                  className={cn(
-                    'ml-1.5 text-xs font-medium',
-                    currentStep === step.number
-                      ? 'text-wa-text-primary'
-                      : 'text-wa-text-secondary'
-                  )}
-                >
-                  {step.label}
-                </span>
-                {i < steps.length - 1 && (
-                  <div
-                    className={cn(
-                      'ml-2 h-0.5 w-8',
-                      currentStep > step.number ? 'bg-wa-green' : 'bg-wa-border'
-                    )}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Step Content */}
-        <div className="flex-1 px-4 pb-12">
-          <div className="mx-auto max-w-lg">
-            {currentStep === 1 && (
-              <StepConnectWhatsApp onComplete={() => setCurrentStep(2)} />
-            )}
-            {currentStep === 2 && (
-              <StepBusinessInfo onComplete={handleBusinessComplete} />
-            )}
-            {currentStep === 3 && (
-              <StepProducts onComplete={handleProductsComplete} />
-            )}
-            {currentStep === 4 && (
-              <StepTestBot organizationId="" onComplete={handleFinish} />
-            )}
-          </div>
+    <div className="flex h-screen flex-col bg-[#F0F2F5]">
+      {/* Progress bar */}
+      <div className="bg-white border-b border-[#E9EDEF]">
+        <div className="flex items-center justify-center gap-1 px-4 py-3">
+          {STEPS.map((s, i) => (
+            <div key={s.id} className="flex items-center">
+              <button
+                onClick={() => i <= step ? setStep(i) : null}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                  i === step
+                    ? 'bg-[#25D366] text-white'
+                    : i < step
+                    ? 'bg-[#DCF8C6] text-[#075E54]'
+                    : 'bg-gray-100 text-[#667781]'
+                }`}
+              >
+                {i < step ? <Check className="h-3 w-3" /> : <s.icon className="h-3 w-3" />}
+                <span className="hidden sm:inline">{s.title}</span>
+              </button>
+              {i < STEPS.length - 1 && (
+                <div className={`mx-1 h-[2px] w-4 sm:w-8 ${i < step ? 'bg-[#25D366]' : 'bg-gray-200'}`} />
+              )}
+            </div>
+          ))}
         </div>
       </div>
-    </AuthGuard>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-lg px-4 py-6">
+
+          {/* Step 0: Welcome */}
+          {step === 0 && (
+            <div className="space-y-6">
+              <div className="text-center">
+                <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#25D366] shadow-lg">
+                  <Bot className="h-10 w-10 text-white" />
+                </div>
+                <h1 className="text-2xl font-bold text-[#111B21]">Configura tu agente</h1>
+                <p className="mt-2 text-sm text-[#667781]">
+                  En 2 minutos tendrás un agente de ventas inteligente listo para WhatsApp
+                </p>
+              </div>
+
+              {/* Website import */}
+              <div className="rounded-2xl bg-white p-5 shadow-sm">
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe className="h-5 w-5 text-[#25D366]" />
+                  <h2 className="font-semibold text-[#111B21]">Importar desde tu sitio web</h2>
+                </div>
+                <p className="text-xs text-[#667781] mb-3">
+                  Analizamos tu sitio y extraemos tus productos, descripción y preguntas frecuentes automáticamente.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    placeholder="https://tuempresa.com"
+                    className="flex-1 rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]"
+                  />
+                  <button
+                    onClick={handleScrape}
+                    disabled={!websiteUrl || scraping}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+                  >
+                    {scraping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {scraping ? 'Analizando...' : 'Importar'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#E9EDEF]" />
+                <span className="text-xs text-[#667781]">o configura manualmente</span>
+                <div className="h-px flex-1 bg-[#E9EDEF]" />
+              </div>
+
+              <button
+                onClick={() => setStep(1)}
+                className="w-full rounded-xl bg-white py-3.5 text-sm font-medium text-[#111B21] shadow-sm hover:bg-gray-50 transition-colors"
+              >
+                Configurar manualmente →
+              </button>
+            </div>
+          )}
+
+          {/* Step 1: Business Info */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-[#111B21]">Sobre tu negocio</h2>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Nombre del negocio</label>
+                  <input value={config.business_name} onChange={(e) => updateConfig({ business_name: e.target.value })}
+                    placeholder="Ej: TechSolutions México"
+                    className="mt-1 w-full rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Descripción</label>
+                  <textarea value={config.business_description} onChange={(e) => updateConfig({ business_description: e.target.value })}
+                    placeholder="¿Qué hace tu empresa? (1-2 oraciones)"
+                    rows={2}
+                    className="mt-1 w-full resize-none rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Industria</label>
+                    <input value={config.industry} onChange={(e) => updateConfig({ industry: e.target.value })}
+                      placeholder="Ej: SaaS, E-commerce"
+                      className="mt-1 w-full rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Público objetivo</label>
+                    <input value={config.target_audience} onChange={(e) => updateConfig({ target_audience: e.target.value })}
+                      placeholder="Ej: PyMEs en México"
+                      className="mt-1 w-full rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Products */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-[#111B21]">Productos y servicios</h2>
+                <button onClick={addProduct} className="flex items-center gap-1 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-medium text-white">
+                  <Plus className="h-3.5 w-3.5" /> Agregar
+                </button>
+              </div>
+              {config.products_services.length === 0 && (
+                <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
+                  <Package className="mx-auto mb-2 h-10 w-10 text-[#667781]/30" />
+                  <p className="text-sm text-[#667781]">Agrega tus productos o servicios para que el agente pueda venderlos</p>
+                </div>
+              )}
+              {config.products_services.map((p, i) => (
+                <div key={i} className="rounded-2xl bg-white p-4 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[#25D366]">Producto {i + 1}</span>
+                    <button onClick={() => removeProduct(i)} className="text-red-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                  <input value={p.name} onChange={(e) => updateProduct(i, { name: e.target.value })} placeholder="Nombre"
+                    className="w-full rounded-lg border border-[#E9EDEF] px-3 py-2 text-sm focus:border-[#25D366] focus:outline-none" />
+                  <textarea value={p.description} onChange={(e) => updateProduct(i, { description: e.target.value })} placeholder="Descripción" rows={2}
+                    className="w-full resize-none rounded-lg border border-[#E9EDEF] px-3 py-2 text-sm focus:border-[#25D366] focus:outline-none" />
+                  <input value={p.price} onChange={(e) => updateProduct(i, { price: e.target.value })} placeholder="Precio (ej: $999/mes)"
+                    className="w-full rounded-lg border border-[#E9EDEF] px-3 py-2 text-sm focus:border-[#25D366] focus:outline-none" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Step 3: Personality */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-[#111B21]">Personalidad del agente</h2>
+              
+              {/* Tone */}
+              <div>
+                <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Tono</label>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {[
+                    { value: 'casual', label: '😎 Casual', desc: 'Amigable y relajado' },
+                    { value: 'professional', label: '👔 Profesional', desc: 'Formal y serio' },
+                    { value: 'custom', label: '✨ Custom', desc: 'Tú defines' },
+                  ].map((t) => (
+                    <button key={t.value} onClick={() => updateConfig({ tone: t.value })}
+                      className={`rounded-xl p-3 text-left transition-all ${config.tone === t.value ? 'bg-[#DCF8C6] border-2 border-[#25D366]' : 'bg-white border-2 border-transparent shadow-sm'}`}>
+                      <div className="text-sm font-medium">{t.label}</div>
+                      <div className="text-[10px] text-[#667781] mt-0.5">{t.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {config.tone === 'custom' && (
+                <div>
+                  <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Instrucciones de personalidad</label>
+                  <textarea value={config.custom_personality} onChange={(e) => updateConfig({ custom_personality: e.target.value })}
+                    placeholder="Ej: Habla como un vendedor de autos premium, usa analogías deportivas, sé entusiasta pero no exagerado..."
+                    rows={3}
+                    className="mt-1 w-full resize-none rounded-xl border border-[#E9EDEF] px-3 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                </div>
+              )}
+
+              {/* Sales mode */}
+              <div>
+                <label className="text-xs font-medium text-[#667781] uppercase tracking-wide">Objetivo de ventas</label>
+                <div className="mt-2 space-y-2">
+                  {[
+                    { value: 'schedule_demo', label: '📅 Agendar demos', desc: 'El agente busca agendar una llamada o reunión' },
+                    { value: 'direct_close', label: '💳 Venta directa', desc: 'Cierra la venta por WhatsApp' },
+                    { value: 'lead_capture', label: '📋 Capturar leads', desc: 'Obtiene datos de contacto y alguien les da seguimiento' },
+                    { value: 'flexible', label: '🎯 Flexible', desc: 'Se adapta según la conversación' },
+                  ].map((m) => (
+                    <button key={m.value} onClick={() => updateConfig({ sales_mode: m.value })}
+                      className={`w-full rounded-xl p-3 text-left transition-all ${config.sales_mode === m.value ? 'bg-[#DCF8C6] border-2 border-[#25D366]' : 'bg-white border-2 border-transparent shadow-sm'}`}>
+                      <div className="text-sm font-medium">{m.label}</div>
+                      <div className="text-[10px] text-[#667781] mt-0.5">{m.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Config via chat */}
+              <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2 border-b px-4 py-2.5 bg-[#075E54]">
+                  <Sparkles className="h-4 w-4 text-[#25D366]" />
+                  <span className="text-sm font-medium text-white">Configura por chat</span>
+                </div>
+                <div className="h-48 overflow-y-auto p-3 space-y-2 bg-[#ECE5DD]">
+                  {chatMessages.length === 0 && (
+                    <p className="text-center text-xs text-[#667781] mt-4">
+                      Dile al asistente cómo quieres que se comporte tu agente
+                    </p>
+                  )}
+                  {chatMessages.map((m, i) => (
+                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[80%] rounded-lg px-3 py-1.5 text-sm shadow-sm ${m.role === 'user' ? 'bg-[#DCF8C6]' : 'bg-white'}`}>
+                        {m.content}
+                      </div>
+                    </div>
+                  ))}
+                  {chatSending && (
+                    <div className="flex justify-start">
+                      <div className="rounded-lg bg-white px-3 py-2 shadow-sm">
+                        <div className="flex gap-1">
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781]" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781] [animation-delay:150ms]" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781] [animation-delay:300ms]" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={chatBottomRef} />
+                </div>
+                <div className="flex gap-2 p-2 bg-[#F0F2F5]">
+                  <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleConfigChat()}
+                    placeholder="Ej: Quiero que sea más directo y use emojis..."
+                    className="flex-1 rounded-full border-0 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                  <button onClick={handleConfigChat} disabled={chatSending || !chatInput.trim()}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-white disabled:opacity-40">
+                    <SendHorizontal className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Test */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <div className="text-center">
+                <h2 className="text-xl font-bold text-[#111B21]">¡Prueba tu agente!</h2>
+                <p className="text-sm text-[#667781]">Chatea con tu bot como si fueras un cliente</p>
+              </div>
+              <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2.5 bg-[#075E54] px-4 py-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366]">
+                    <Bot className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">{config.business_name || 'Tu Agente'}</p>
+                    <p className="text-[10px] text-white/70">Modo de prueba</p>
+                  </div>
+                </div>
+                <div className="h-64 overflow-y-auto p-3 space-y-2 bg-[#ECE5DD]">
+                  {testMessages.length === 0 && (
+                    <p className="text-center text-xs text-[#667781] mt-8">Envía un mensaje para probar</p>
+                  )}
+                  {testMessages.map((m, i) => (
+                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[80%] rounded-lg px-3 py-1.5 text-sm shadow-sm ${m.role === 'user' ? 'bg-[#DCF8C6]' : 'bg-white'}`}>
+                        {m.content}
+                      </div>
+                    </div>
+                  ))}
+                  {testSending && (
+                    <div className="flex justify-start">
+                      <div className="rounded-lg bg-white px-3 py-2 shadow-sm">
+                        <div className="flex gap-1">
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781]" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781] [animation-delay:150ms]" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#667781] [animation-delay:300ms]" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={testBottomRef} />
+                </div>
+                <div className="flex gap-2 p-2 bg-[#F0F2F5]">
+                  <input value={testInput} onChange={(e) => setTestInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleTestChat()}
+                    placeholder="Escribe como cliente..."
+                    className="flex-1 rounded-full border-0 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                  <button onClick={handleTestChat} disabled={testSending || !testInput.trim()}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-white disabled:opacity-40">
+                    <SendHorizontal className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom nav */}
+      <div className="border-t border-[#E9EDEF] bg-white px-4 py-3">
+        <div className="mx-auto flex max-w-lg items-center justify-between">
+          {step > 0 ? (
+            <button onClick={() => setStep(step - 1)} className="flex items-center gap-1 text-sm text-[#667781] hover:text-[#111B21]">
+              <ArrowLeft className="h-4 w-4" /> Atrás
+            </button>
+          ) : <div />}
+          
+          {step < STEPS.length - 1 ? (
+            <button onClick={() => setStep(step + 1)}
+              className="flex items-center gap-1.5 rounded-xl bg-[#25D366] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#128C7E] transition-colors">
+              Siguiente <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button onClick={handleFinish} disabled={loading}
+              className="flex items-center gap-1.5 rounded-xl bg-[#25D366] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#128C7E] transition-colors disabled:opacity-50">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {loading ? 'Guardando...' : '¡Listo! Activar agente'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

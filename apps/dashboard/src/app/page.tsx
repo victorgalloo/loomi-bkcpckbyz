@@ -2,24 +2,14 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
   const router = useRouter();
-
-  useEffect(() => {
-    if (loading) return;
-    if (user) {
-      router.replace('/inbox');
-    } else {
-      router.replace('/login');
-    }
-  }, [user, loading, router]);
+  useEffect(() => { router.replace('/demo'); }, [router]);
 
   return (
-    <div className="flex h-screen items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-wa-green border-t-transparent" />
+    <div className="flex h-screen items-center justify-center bg-[#075E54]">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-white border-t-transparent" />
     </div>
   );
 }

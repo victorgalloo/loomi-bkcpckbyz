@@ -1,44 +1,26 @@
-import * as db from '../db/queries.js';
+import { createHandoff, updateHandoff, updateConversation } from '../db/queries.js';
 import { logger } from '../logger.js';
 
-export const handoffService = {
-  async create(
-    orgId: string,
-    conversationId: string,
-    reason: string | null
-  ): Promise<void> {
-    try {
-      await db.createHandoff(orgId, conversationId, reason);
-      await db.updateConversation(conversationId, { status: 'handoff' });
-      logger.info({ orgId, conversationId, reason }, 'Handoff creado');
-    } catch (error) {
-      logger.error({ error, conversationId }, 'Error al crear handoff');
-    }
-  },
+/**
+ * Create a handoff for a conversation.
+ */
+export function triggerHandoff(orgId: string, conversationId: string, reason: string) {
+  const handoff = createHandoff(orgId, conversationId, reason);
+  logger.info({ conversationId, reason }, 'Handoff created');
+  return handoff;
+}
 
-  async accept(handoffId: string, userId: string): Promise<void> {
-    await db.updateHandoff(handoffId, {
-      status: 'accepted',
-      assigned_to: userId,
-    });
+/**
+ * Accept a handoff — mark as accepted.
+ */
+export function acceptHandoff(handoffId: string) {
+  updateHandoff(handoffId, { status: 'accepted' });
+}
 
-    const handoff = await db.getHandoff(handoffId);
-    if (handoff) {
-      logger.info({ handoffId, userId }, 'Handoff aceptado');
-    }
-  },
-
-  async resolve(handoffId: string): Promise<void> {
-    const handoff = await db.getHandoff(handoffId);
-    if (!handoff) throw new Error('Handoff no encontrado');
-
-    await db.updateHandoff(handoffId, {
-      status: 'resolved',
-      resolved_at: new Date().toISOString(),
-    });
-
-    // Return conversation to active AI mode
-    await db.updateConversation(handoff.conversation_id, { status: 'active' });
-    logger.info({ handoffId }, 'Handoff resuelto');
-  },
-};
+/**
+ * Resolve a handoff and set conversation back to active.
+ */
+export function resolveHandoff(handoffId: string, conversationId: string) {
+  updateHandoff(handoffId, { status: 'resolved', resolved_at: new Date().toISOString() });
+  updateConversation(conversationId, { status: 'active' } as any);
+}

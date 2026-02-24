@@ -11,7 +11,9 @@ export default function DashboardLayout({
   return (
     <AuthGuard>
       <div className="flex h-screen overflow-hidden">
-        <Sidebar />
+        <div className="hidden md:block">
+          <Sidebar />
+        </div>
         <main className="flex-1 overflow-hidden">{children}</main>
       </div>
     </AuthGuard>

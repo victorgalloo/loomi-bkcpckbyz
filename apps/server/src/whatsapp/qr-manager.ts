@@ -5,19 +5,10 @@ import { logger } from '../logger.js';
 export const qrManager = {
   async saveQR(orgId: string, qrString: string): Promise<void> {
     try {
-      const qrDataUrl = await QRCode.toDataURL(qrString, {
-        width: 256,
-        margin: 2,
-      });
-
-      await db.upsertWhatsAppSession(orgId, {
-        qr_code: qrDataUrl,
-        status: 'qr_pending',
-      });
-
-      logger.info({ orgId }, 'QR code guardado');
+      const qrDataUrl = await QRCode.toDataURL(qrString, { width: 256, margin: 2 });
+      await db.upsertWhatsAppSession(orgId, { qr_code: qrDataUrl, status: 'qr_pending' });
     } catch (error) {
-      logger.error({ error, orgId }, 'Error al generar QR');
+      logger.error({ error, orgId }, 'Error generating QR');
     }
   },
 
@@ -27,9 +18,6 @@ export const qrManager = {
 
   async getQR(orgId: string): Promise<{ qr_code: string | null; status: string }> {
     const session = await db.getWhatsAppSession(orgId);
-    return {
-      qr_code: session?.qr_code ?? null,
-      status: session?.status ?? 'disconnected',
-    };
+    return { qr_code: session?.qr_code ?? null, status: session?.status ?? 'disconnected' };
   },
 };

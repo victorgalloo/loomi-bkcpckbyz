@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { MessageSquare, Loader2 } from 'lucide-react';
+import { MessageSquare, Loader2, Mail, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,8 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const { signUp } = useAuth();
   const router = useRouter();
 
@@ -31,13 +33,62 @@ export default function SignupPage() {
 
     try {
       await signUp(email, password, fullName);
-      router.push('/onboarding');
+      setConfirmationSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al crear la cuenta');
     } finally {
       setLoading(false);
     }
   };
+
+  if (confirmationSent) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-wa-hover p-4">
+        <div className="w-full max-w-sm">
+          <div className="rounded-xl border border-wa-border bg-white p-8 shadow-sm text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#DCF8C6]">
+              <Mail className="h-8 w-8 text-[#075E54]" />
+            </div>
+            <h2 className="text-xl font-bold text-wa-text-primary">Revisa tu correo</h2>
+            <p className="mt-2 text-sm text-wa-text-secondary leading-relaxed">
+              Enviamos un enlace de confirmación a
+            </p>
+            <p className="mt-1 font-semibold text-wa-text-primary">{email}</p>
+
+            <div className="mt-6 rounded-xl bg-[#F0F2F5] p-4">
+              <div className="flex items-start gap-3 text-left">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#25D366]" />
+                <div>
+                  <p className="text-sm font-medium text-wa-text-primary">Haz clic en el enlace del correo</p>
+                  <p className="mt-0.5 text-xs text-wa-text-secondary">
+                    Esto confirma tu cuenta y te redirige automáticamente al dashboard
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-wa-text-secondary">
+              ¿No lo ves? Revisa tu carpeta de <strong>spam</strong> o correo no deseado
+            </p>
+
+            <div className="mt-6 space-y-2">
+              <Link href="/login">
+                <Button variant="outline" className="w-full">
+                  Ya confirmé, iniciar sesión →
+                </Button>
+              </Link>
+              <button
+                onClick={() => setConfirmationSent(false)}
+                className="text-sm text-wa-teal hover:underline"
+              >
+                Usar otro correo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-wa-hover p-4">
@@ -86,15 +137,21 @@ export default function SignupPage() {
 
             <div>
               <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                required
-                className="mt-1.5"
-              />
+              <div className="relative mt-1.5">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  required
+                  className="pr-10"
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-wa-text-secondary">
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {error && (

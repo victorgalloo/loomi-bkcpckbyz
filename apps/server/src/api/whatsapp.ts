@@ -1,61 +1,42 @@
 import { Hono } from 'hono';
-import * as db from '../db/queries.js';
+import { getWhatsAppSession, getOrCreateDefaultOrg, upsertWhatsAppSession } from '../db/queries.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
-import { qrManager } from '../whatsapp/qr-manager.js';
-import type { QRCodeResponse, WhatsAppStatusResponse } from '@loomi/shared';
 
-const app = new Hono();
+export const whatsappRoutes = new Hono();
 
-// POST /api/whatsapp/connect — Start WhatsApp connection (generates QR)
-app.post('/connect', async (c) => {
-  const { organizationId } = c.get('auth');
-
-  const session = await db.getWhatsAppSession(organizationId);
-  if (session?.status === 'connected') {
-    return c.json({ error: 'Ya hay una sesión activa de WhatsApp' }, 409);
-  }
-
-  try {
-    await sessionManager.connect(organizationId);
-    return c.json({ status: 'connecting', message: 'Generando código QR...' });
-  } catch (error) {
-    return c.json({ error: 'Error al iniciar conexión WhatsApp' }, 500);
-  }
+whatsappRoutes.get('/status', async (c) => {
+  const org = await getOrCreateDefaultOrg();
+  const session = await getWhatsAppSession(org.id);
+  return c.json({
+    status: session?.status || 'disconnected',
+    phone_number: session?.phone_number || null,
+    qr_code: session?.qr_code || null,
+  });
 });
 
-// GET /api/whatsapp/qr — Get QR code for linking (polled by dashboard)
-app.get('/qr', async (c) => {
-  const { organizationId } = c.get('auth');
-
-  const { qr_code, status } = await qrManager.getQR(organizationId);
-  const response: QRCodeResponse = { qr_code, status: status as any };
-  return c.json(response);
+whatsappRoutes.get('/qr', async (c) => {
+  const org = await getOrCreateDefaultOrg();
+  const session = await getWhatsAppSession(org.id);
+  return c.json({
+    qr_code: session?.qr_code || null,
+    status: session?.status || 'disconnected',
+  });
 });
 
-// GET /api/whatsapp/status — Connection status
-app.get('/status', async (c) => {
-  const { organizationId } = c.get('auth');
-
-  const session = await db.getWhatsAppSession(organizationId);
-  const response: WhatsAppStatusResponse = {
-    status: session?.status ?? 'disconnected',
-    phone_number: session?.phone_number ?? null,
-    last_connected_at: session?.last_connected_at ?? null,
-  };
-
-  return c.json(response);
+whatsappRoutes.post('/connect', async (c) => {
+  const org = await getOrCreateDefaultOrg();
+  // Reset status before connecting
+  await upsertWhatsAppSession(org.id, { status: 'connecting', qr_code: null });
+  // Fire and forget — don't await, Baileys connection is long-lived
+  sessionManager.connect(org.id).catch(async (err) => {
+    console.error('WhatsApp connect error:', err);
+    await upsertWhatsAppSession(org.id, { status: 'error' });
+  });
+  return c.json({ status: 'connecting' });
 });
 
-// POST /api/whatsapp/disconnect — Disconnect WhatsApp
-app.post('/disconnect', async (c) => {
-  const { organizationId } = c.get('auth');
-
-  try {
-    await sessionManager.disconnect(organizationId);
-    return c.json({ status: 'disconnected', message: 'WhatsApp desconectado' });
-  } catch (error) {
-    return c.json({ error: 'Error al desconectar WhatsApp' }, 500);
-  }
+whatsappRoutes.post('/disconnect', async (c) => {
+  const org = await getOrCreateDefaultOrg();
+  await sessionManager.disconnect(org.id);
+  return c.json({ ok: true, status: 'disconnected' });
 });
-
-export default app;

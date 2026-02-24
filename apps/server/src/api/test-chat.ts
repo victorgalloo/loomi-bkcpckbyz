@@ -1,125 +1,80 @@
 import { Hono } from 'hono';
-import * as db from '../db/queries.js';
+import { getOrCreateDefaultOrg, getAgentConfig, getOrCreateConversation, addMessage, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
 import { generateResponse } from '../ai/engine.js';
-import type { TestChatRequest, TestChatResponse } from '@loomi/shared';
+import { generateDemoResponse } from '../ai/demo-engine.js';
+import { logger } from '../logger.js';
 
-const app = new Hono();
+export const testChatRoutes = new Hono();
 
-// POST /api/test/chat — Test mode: send message to AI without WhatsApp
-app.post('/chat', async (c) => {
-  const { organizationId } = c.get('auth');
-  const body = await c.req.json<TestChatRequest>();
+// Demo mode — Loomi selling itself, no config needed
+testChatRoutes.post('/demo', async (c) => {
+  const { message, conversation_id } = await c.req.json();
+  if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
 
-  if (!body.message?.trim()) {
-    return c.json({ error: 'El mensaje no puede estar vacío' }, 400);
+  try {
+    const res = await generateDemoResponse(message, conversation_id);
+    return c.json(res);
+  } catch (error) {
+    logger.error({ error }, 'Demo chat error');
+    return c.json({ error: 'Error al procesar el mensaje' }, 500);
   }
-
-  // Load agent config
-  const agentConfig = await db.getAgentConfig(organizationId);
-  if (!agentConfig) {
-    return c.json({ error: 'Configuración del agente no encontrada. Completa la configuración primero.' }, 404);
-  }
-
-  // Find or create a test conversation
-  const testPhone = `test-${organizationId}`;
-  let conversation = await db.getConversationByPhone(organizationId, testPhone);
-
-  if (body.conversation_id) {
-    // Use existing conversation if provided
-    const existing = await db.getConversation(body.conversation_id);
-    if (existing && existing.organization_id === organizationId) {
-      conversation = existing;
-    }
-  }
-
-  if (!conversation) {
-    conversation = await db.createConversation(organizationId, testPhone, 'Test User');
-    const lead = await db.createLead(organizationId, conversation.id, testPhone);
-    await db.updateConversation(conversation.id, { lead_id: lead.id });
-    conversation.lead_id = lead.id;
-  }
-
-  // Save user message
-  await db.createMessage(conversation.id, 'user', body.message.trim());
-
-  // Generate AI response
-  const aiResponse = await generateResponse(agentConfig, conversation.id);
-
-  // Save assistant message
-  await db.createMessage(conversation.id, 'assistant', aiResponse.reply, undefined, {
-    extracted_info: aiResponse.extracted_info,
-  });
-
-  // Update lead info
-  if (conversation.lead_id && aiResponse.extracted_info) {
-    await db.mergeLeadInfo(conversation.lead_id, aiResponse.extracted_info);
-
-    if (aiResponse.lead_score_delta !== 0) {
-      const lead = await db.getLead(conversation.lead_id);
-      if (lead) {
-        const newScore = Math.max(0, Math.min(100, lead.score + aiResponse.lead_score_delta));
-        await db.updateLead(conversation.lead_id, { score: newScore });
-      }
-    }
-  }
-
-  // Update conversation summary
-  if (aiResponse.conversation_summary) {
-    await db.updateConversation(conversation.id, {
-      summary: aiResponse.conversation_summary,
-    });
-  }
-
-  // Get current lead score
-  const lead = conversation.lead_id ? await db.getLead(conversation.lead_id) : null;
-
-  const response: TestChatResponse = {
-    reply: aiResponse.reply,
-    conversation_id: conversation.id,
-    extracted_info: aiResponse.extracted_info,
-    lead_score: lead?.score ?? 0,
-  };
-
-  return c.json(response);
 });
 
-// DELETE /api/test/chat/:conversationId — Reset test conversation
-app.delete('/chat/:conversationId', async (c) => {
-  const { organizationId } = c.get('auth');
-  const conversationId = c.req.param('conversationId');
+testChatRoutes.post('/chat', async (c) => {
+  const { message, conversation_id } = await c.req.json();
+  if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
 
-  const conversation = await db.getConversation(conversationId);
-  if (!conversation || conversation.organization_id !== organizationId) {
-    return c.json({ error: 'Conversación no encontrada' }, 404);
-  }
+  const org = await getOrCreateDefaultOrg();
+  const agentConfig = await getAgentConfig(org.id);
+  if (!agentConfig) return c.json({ error: 'Configura tu agente primero' }, 400);
 
-  // Delete all messages in this conversation
-  const { supabase } = await import('../db/client.js');
-  await supabase
-    .from('messages')
-    .delete()
-    .eq('conversation_id', conversationId);
+  const phoneNumber = conversation_id || `test-${Date.now()}`;
+  const conv = await getOrCreateConversation(org.id, phoneNumber, 'Usuario de Prueba');
 
-  // Reset the lead if exists
-  if (conversation.lead_id) {
-    await db.updateLead(conversation.lead_id, {
-      score: 0,
-      status: 'new',
-      name: null,
-      email: null,
-      company: null,
-      company_size: null,
-      budget: null,
-      timeline: null,
-      interest: null,
-      pain_points: null,
+  await addMessage(conv.id, 'user', message);
+
+  const lead = await getOrCreateLead(org.id, conv.id, phoneNumber);
+
+  try {
+    const aiResponse = await generateResponse(agentConfig, conv.id);
+
+    await addMessage(conv.id, 'assistant', aiResponse.reply, undefined, {
+      extracted_info: aiResponse.extracted_info,
+      lead_score_delta: aiResponse.lead_score_delta,
     });
+
+    // Update lead with extracted info
+    const info = aiResponse.extracted_info;
+    const leadUpdate: Record<string, any> = {};
+    if (info.name) leadUpdate.name = info.name;
+    if (info.email) leadUpdate.email = info.email;
+    if (info.company) leadUpdate.company = info.company;
+    if (info.company_size) leadUpdate.company_size = info.company_size;
+    if (info.budget) leadUpdate.budget = info.budget;
+    if (info.timeline) leadUpdate.timeline = info.timeline;
+    if (info.interest) leadUpdate.interest = info.interest;
+    if (info.pain_points) leadUpdate.pain_points = info.pain_points;
+    if (Object.keys(leadUpdate).length > 0) await updateLead(lead.id, leadUpdate);
+
+    if (aiResponse.lead_score_delta !== 0) await updateLeadScore(lead.id, aiResponse.lead_score_delta);
+
+    if (aiResponse.conversation_summary) {
+      await updateConversation(conv.id, { summary: aiResponse.conversation_summary } as any);
+    }
+
+    if (aiResponse.needs_handoff && aiResponse.handoff_reason) {
+      await createHandoff(org.id, conv.id, aiResponse.handoff_reason);
+    }
+
+    return c.json({
+      reply: aiResponse.reply,
+      conversation_id: conv.phone_number,
+      extracted_info: aiResponse.extracted_info,
+      lead_score: lead.score + aiResponse.lead_score_delta,
+      needs_handoff: aiResponse.needs_handoff,
+    });
+  } catch (error) {
+    logger.error({ error }, 'Test chat error');
+    return c.json({ error: 'Error al procesar el mensaje' }, 500);
   }
-
-  // Reset conversation summary
-  await db.updateConversation(conversationId, { summary: null });
-
-  return c.json({ message: 'Conversación de prueba reiniciada' });
 });
-
-export default app;

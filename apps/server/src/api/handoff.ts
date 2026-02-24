@@ -1,70 +1,21 @@
 import { Hono } from 'hono';
-import * as db from '../db/queries.js';
-import { handoffService } from '../services/handoff.js';
-import type { PaginatedResponse, Handoff } from '@loomi/shared';
+import { listHandoffs, updateHandoff, getOrCreateDefaultOrg } from '../db/queries.js';
 
-const app = new Hono();
+export const handoffRoutes = new Hono();
 
-// GET /api/handoffs — List pending handoffs
-app.get('/', async (c) => {
-  const { organizationId } = c.get('auth');
-  const status = c.req.query('status') ?? 'pending';
-  const page = parseInt(c.req.query('page') ?? '1', 10);
-  const perPage = parseInt(c.req.query('per_page') ?? '25', 10);
-
-  const { data, total } = await db.listHandoffs(organizationId, {
-    status,
-    page,
-    perPage,
-  });
-
-  const response: PaginatedResponse<Handoff> = {
-    data,
-    total,
-    page,
-    per_page: perPage,
-    total_pages: Math.ceil(total / perPage),
-  };
-
-  return c.json(response);
+handoffRoutes.get('/', async (c) => {
+  const org = await getOrCreateDefaultOrg();
+  const status = c.req.query('status');
+  const handoffs = await listHandoffs(org.id, status || undefined);
+  return c.json({ data: handoffs });
 });
 
-// POST /api/handoffs/:id/accept — Accept handoff
-app.post('/:id/accept', async (c) => {
-  const { organizationId, userId } = c.get('auth');
-  const id = c.req.param('id');
-
-  const handoff = await db.getHandoff(id);
-  if (!handoff || handoff.organization_id !== organizationId) {
-    return c.json({ error: 'Handoff no encontrado' }, 404);
-  }
-
-  if (handoff.status !== 'pending') {
-    return c.json({ error: 'Este handoff ya fue procesado' }, 409);
-  }
-
-  await handoffService.accept(id, userId);
-  const updated = await db.getHandoff(id);
-  return c.json(updated);
+handoffRoutes.post('/:id/accept', async (c) => {
+  await updateHandoff(c.req.param('id'), { status: 'accepted' });
+  return c.json({ ok: true });
 });
 
-// POST /api/handoffs/:id/resolve — Resolve handoff
-app.post('/:id/resolve', async (c) => {
-  const { organizationId } = c.get('auth');
-  const id = c.req.param('id');
-
-  const handoff = await db.getHandoff(id);
-  if (!handoff || handoff.organization_id !== organizationId) {
-    return c.json({ error: 'Handoff no encontrado' }, 404);
-  }
-
-  if (handoff.status === 'resolved') {
-    return c.json({ error: 'Este handoff ya fue resuelto' }, 409);
-  }
-
-  await handoffService.resolve(id);
-  const updated = await db.getHandoff(id);
-  return c.json(updated);
+handoffRoutes.post('/:id/resolve', async (c) => {
+  await updateHandoff(c.req.param('id'), { status: 'resolved', resolved_at: new Date().toISOString() });
+  return c.json({ ok: true });
 });
-
-export default app;
