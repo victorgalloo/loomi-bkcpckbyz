@@ -220,11 +220,9 @@ export async function parseWebsite(url: string): Promise<ParsedBusinessInfo> {
   ].join('\n').slice(0, 10000); // Max 10k chars for Claude
 
   // 4. Claude extraction
-  // Use sonnet for extraction — faster and cheaper than opus
-  const extractionModel = config.ANTHROPIC_MODEL.replace('opus', 'sonnet').replace('claude-opus-4-6', 'claude-sonnet-4-6');
-  logger.info({ contextLen: fullContext.length, model: extractionModel }, 'Sending to Claude for extraction');
+  logger.info({ contextLen: fullContext.length, model: config.ANTHROPIC_MODEL }, 'Sending to Claude for extraction');
   const extraction = await anthropic.messages.create({
-    model: extractionModel,
+    model: config.ANTHROPIC_MODEL,
     max_tokens: 4096,
     temperature: 0,
     system: `Eres un experto en análisis de negocios y extracción de datos de sitios web para LATAM.
