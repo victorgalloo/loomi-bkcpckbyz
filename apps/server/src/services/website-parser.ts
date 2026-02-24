@@ -217,11 +217,14 @@ export async function parseWebsite(url: string): Promise<ParsedBusinessInfo> {
     structuredContext,
     pricesContext,
     subPagesContext,
-  ].join('\n').slice(0, 15000); // Max 15k chars for Claude
+  ].join('\n').slice(0, 10000); // Max 10k chars for Claude
 
   // 4. Claude extraction
+  // Use sonnet for extraction — faster and cheaper than opus
+  const extractionModel = config.ANTHROPIC_MODEL.replace('opus', 'sonnet').replace('claude-opus-4-6', 'claude-sonnet-4-6');
+  logger.info({ contextLen: fullContext.length, model: extractionModel }, 'Sending to Claude for extraction');
   const extraction = await anthropic.messages.create({
-    model: config.ANTHROPIC_MODEL,
+    model: extractionModel,
     max_tokens: 4096,
     temperature: 0,
     system: `Eres un experto en análisis de negocios y extracción de datos de sitios web para LATAM.
@@ -284,6 +287,7 @@ Responde con este formato JSON exacto:
   const textBlock = extraction.content.find((b) => b.type === 'text');
   const rawText = textBlock?.text ?? '{}';
 
+  logger.info({ rawLen: rawText.length }, 'Claude extraction complete');
   let parsed: ParsedBusinessInfo;
   try {
     parsed = JSON.parse(rawText);
