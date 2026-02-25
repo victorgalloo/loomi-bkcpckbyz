@@ -2,6 +2,7 @@ import { getOrCreateConversation, addMessage, messageExists, getOrCreateLead, up
 import { generateResponse } from '../ai/engine.js';
 import type { AgentConfig } from '@loomi/shared';
 import { logger } from '../logger.js';
+import { sendHandoffNotification } from './notifications.js';
 
 export async function processIncomingMessage(
   orgId: string,
@@ -48,6 +49,14 @@ export async function processIncomingMessage(
 
   if (aiResponse.needs_handoff && aiResponse.handoff_reason) {
     await createHandoff(orgId, conv.id, aiResponse.handoff_reason);
+    sendHandoffNotification({
+      orgId,
+      notificationPhone: agentConfig.notification_phone ?? null,
+      notificationEmail: agentConfig.notification_email ?? null,
+      contactName: conv.contact_name,
+      contactPhone: phoneNumber,
+      reason: aiResponse.handoff_reason,
+    }).catch((err) => logger.warn({ err }, 'Handoff notification failed'));
   }
 
   return { reply: aiResponse.reply, conversationId: conv.id };

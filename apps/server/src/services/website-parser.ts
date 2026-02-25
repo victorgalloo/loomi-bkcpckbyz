@@ -67,7 +67,7 @@ function extractLinks(html: string): string {
   const regex = /<a[^>]+href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi;
   let match;
   while ((match = regex.exec(html)) !== null) {
-    const text = match[2].replace(/<[^>]+>/g, '').trim();
+    const text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim();
     if (text) links.push(text);
   }
   return links.join(' | ');
@@ -90,7 +90,7 @@ function discoverInternalLinks(html: string, baseUrl: string): string[] {
 
   while ((match = regex.exec(html)) !== null) {
     try {
-      const url = new URL(match[1], baseUrl);
+      const url = new URL(match[1] ?? '', baseUrl);
       if (url.hostname !== base.hostname) continue;
       if (/\.(jpg|jpeg|png|gif|svg|css|js|pdf|zip|mp4|mp3|ico|woff|ttf)$/i.test(url.pathname)) continue;
       
@@ -114,7 +114,7 @@ function extractStructuredData(html: string): Record<string, unknown>[] {
   let match;
   while ((match = jsonLdRegex.exec(html)) !== null) {
     try {
-      const data = JSON.parse(match[1].trim());
+      const data = JSON.parse((match[1] ?? '').trim());
       results.push(Array.isArray(data) ? { items: data } : data);
     } catch {}
   }
@@ -123,7 +123,7 @@ function extractStructuredData(html: string): Record<string, unknown>[] {
   const og: Record<string, string> = {};
   const metaRegex = /<meta[^>]+(?:property|name)=["'](og:[^"']+)["'][^>]+content=["']([^"']+)["']/gi;
   while ((match = metaRegex.exec(html)) !== null) {
-    og[match[1]] = match[2];
+    if (match[1] != null) og[match[1]] = match[2] ?? '';
   }
   if (Object.keys(og).length > 0) results.push({ _type: 'OpenGraph', ...og });
 

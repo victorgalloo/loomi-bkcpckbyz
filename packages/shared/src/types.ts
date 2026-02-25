@@ -67,6 +67,10 @@ export interface AgentConfig {
   // Advanced
   system_prompt_override: string | null;
 
+  // Notifications
+  notification_phone: string | null;
+  notification_email: string | null;
+
   created_at: string;
   updated_at: string;
 }

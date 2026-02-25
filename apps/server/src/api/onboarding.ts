@@ -31,7 +31,7 @@ onboardingRoutes.post('/scrape-website', async (c) => {
       business_description: data.business_description,
       industry: data.industry,
       target_audience: data.target_audience,
-      tone: data.tone === 'mixed' ? 'casual' : data.tone,
+      tone: (data.tone === 'mixed' ? 'casual' : data.tone) as 'casual' | 'professional' | 'custom',
       language: data.language || 'es-MX',
       products_services: data.products_services,
       faqs: data.faqs,

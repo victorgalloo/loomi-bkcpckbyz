@@ -88,6 +88,8 @@ export const DEMO_CONFIG: AgentConfig = {
   business_hours_start: 9,
   business_hours_end: 18,
   after_hours_message: 'Gracias por tu interés en Loomi. Te responderemos a primera hora mañana.',
+  notification_phone: null,
+  notification_email: null,
   system_prompt_override: `# IDENTIDAD
 Eres el agente de ventas de **Loomi** — la plataforma que te da un vendedor con IA en WhatsApp, 24/7.
 

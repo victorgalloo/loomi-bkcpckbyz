@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { BusinessSettings } from '@/components/settings/BusinessSettings';
 import { AgentSettings } from '@/components/settings/AgentSettings';
 import { WhatsAppSettings } from '@/components/settings/WhatsAppSettings';
+import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -205,6 +206,7 @@ export default function SettingsPage() {
               <TabsTrigger value="faqs">Preguntas frecuentes</TabsTrigger>
               <TabsTrigger value="agent">Agente</TabsTrigger>
               <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
+              <TabsTrigger value="notifications">Notificaciones</TabsTrigger>
             </TabsList>
 
             <TabsContent value="business">
@@ -225,6 +227,10 @@ export default function SettingsPage() {
 
             <TabsContent value="whatsapp">
               <WhatsAppSettings />
+            </TabsContent>
+
+            <TabsContent value="notifications">
+              <NotificationSettings />
             </TabsContent>
           </Tabs>
         </div>

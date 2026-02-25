@@ -22,6 +22,9 @@ const envSchema = z.object({
 
   // Dashboard URL (for CORS)
   DASHBOARD_URL: z.string().default('http://localhost:3000'),
+
+  // Resend (email notifications)
+  RESEND_API_KEY: z.string().default(''),
 });
 
 export const config = envSchema.parse(process.env);
