@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { getAgentConfig, getOrCreateConversation, addMessage, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
 import { generateResponse } from '../ai/engine.js';
 import { generateDemoResponse } from '../ai/demo-engine.js';
+import { sendHandoffNotification } from '../services/notifications.js';
 import { getAuth } from './middleware.js';
 import { logger } from '../logger.js';
 
@@ -64,6 +65,14 @@ testChatRoutes.post('/chat', async (c) => {
 
     if (aiResponse.needs_handoff && aiResponse.handoff_reason) {
       await createHandoff(orgId, conv.id, aiResponse.handoff_reason);
+      sendHandoffNotification({
+        orgId,
+        notificationPhone: agentConfig.notification_phone ?? null,
+        notificationEmail: agentConfig.notification_email ?? null,
+        contactName: conv.contact_name,
+        contactPhone: phoneNumber,
+        reason: aiResponse.handoff_reason,
+      }).catch((err) => logger.warn({ err }, 'Test chat handoff notification failed'));
     }
 
     return c.json({
