@@ -1,0 +1,161 @@
+import { Hono } from 'hono';
+import { getAuth } from './middleware.js';
+import { getSupabase } from '../db/client.js';
+import { config } from '../config.js';
+import { logger } from '../logger.js';
+
+const sb = () => getSupabase();
+
+export const teamRoutes = new Hono();
+
+// List team members
+teamRoutes.get('/members', async (c) => {
+  const { orgId } = getAuth(c);
+  const { data } = await sb().from('profiles')
+    .select('id, email, full_name, role, created_at')
+    .eq('organization_id', orgId)
+    .order('created_at');
+  return c.json({ data: data ?? [] });
+});
+
+// List pending invites
+teamRoutes.get('/invites', async (c) => {
+  const { orgId } = getAuth(c);
+  const { data } = await sb().from('team_invites')
+    .select('id, email, role, status, created_at, expires_at')
+    .eq('organization_id', orgId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+  return c.json({ data: data ?? [] });
+});
+
+// Send invite
+teamRoutes.post('/invites', async (c) => {
+  const { orgId, userId } = getAuth(c);
+  const { email, role } = await c.req.json();
+
+  if (!email) return c.json({ error: 'Email requerido' }, 400);
+  const validRoles = ['admin', 'agent', 'viewer'];
+  const inviteRole = validRoles.includes(role) ? role : 'agent';
+
+  // Check if already a member
+  const { data: existing } = await sb().from('profiles')
+    .select('id').eq('organization_id', orgId).eq('email', email).single();
+  if (existing) return c.json({ error: 'Este usuario ya es miembro del equipo' }, 409);
+
+  // Upsert invite (re-sends if pending)
+  const { data: invite, error } = await sb().from('team_invites').upsert({
+    organization_id: orgId,
+    email,
+    role: inviteRole,
+    invited_by: userId,
+    status: 'pending',
+    token: crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''),
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  }, { onConflict: 'organization_id,email' }).select().single();
+
+  if (error) return c.json({ error: error.message }, 500);
+
+  // Send invite email via Resend
+  if (config.RESEND_API_KEY && invite) {
+    try {
+      const dashboardUrl = config.DASHBOARD_URL || 'https://dashboard-seven-henna-45.vercel.app';
+      const inviteUrl = `${dashboardUrl}/auth/invite?token=${invite.token}`;
+
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${config.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'Loomi <loomi@anthana.agency>',
+          to: [email],
+          subject: 'Te invitaron a Loomi',
+          html: `
+            <div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:32px 20px">
+              <div style="text-align:center;margin-bottom:24px">
+                <div style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#25D366">
+                  <span style="color:white;font-weight:bold;font-size:20px">L</span>
+                </div>
+              </div>
+              <h2 style="text-align:center;color:#111B21;margin:0 0 8px">Te invitaron a Loomi</h2>
+              <p style="text-align:center;color:#667781;font-size:14px;margin:0 0 24px">
+                Únete al equipo como <strong>${inviteRole}</strong> y empieza a gestionar conversaciones de ventas.
+              </p>
+              <div style="text-align:center">
+                <a href="${inviteUrl}" style="display:inline-block;background:#25D366;color:white;text-decoration:none;padding:12px 32px;border-radius:12px;font-weight:600;font-size:14px">
+                  Aceptar invitación
+                </a>
+              </div>
+              <p style="text-align:center;color:#667781;font-size:12px;margin-top:24px">
+                Este enlace expira en 7 días.
+              </p>
+            </div>
+          `,
+        }),
+      });
+      logger.info({ email, orgId, role: inviteRole }, 'Team invite email sent');
+    } catch (err) {
+      logger.warn({ err, email }, 'Failed to send invite email');
+    }
+  }
+
+  return c.json(invite, 201);
+});
+
+// Revoke invite
+teamRoutes.delete('/invites/:id', async (c) => {
+  const { orgId } = getAuth(c);
+  await sb().from('team_invites').delete().eq('id', c.req.param('id')).eq('organization_id', orgId);
+  return c.json({ ok: true });
+});
+
+// Accept invite (called during signup/login with invite token)
+teamRoutes.post('/invites/accept', async (c) => {
+  const { userId } = getAuth(c);
+  const { token } = await c.req.json();
+
+  if (!token) return c.json({ error: 'Token requerido' }, 400);
+
+  const { data: invite } = await sb().from('team_invites')
+    .select('*')
+    .eq('token', token)
+    .eq('status', 'pending')
+    .gt('expires_at', new Date().toISOString())
+    .single();
+
+  if (!invite) return c.json({ error: 'Invitación no válida o expirada' }, 404);
+
+  // Add user to org
+  await sb().from('profiles').update({
+    organization_id: invite.organization_id,
+    role: invite.role,
+  }).eq('id', userId);
+
+  // Mark invite as accepted
+  await sb().from('team_invites').update({ status: 'accepted' }).eq('id', invite.id);
+
+  logger.info({ userId, orgId: invite.organization_id, role: invite.role }, 'Team invite accepted');
+  return c.json({ ok: true, organization_id: invite.organization_id, role: invite.role });
+});
+
+// Update member role
+teamRoutes.patch('/members/:id', async (c) => {
+  const { orgId } = getAuth(c);
+  const { role } = await c.req.json();
+  if (!['admin', 'agent', 'viewer'].includes(role)) return c.json({ error: 'Rol no válido' }, 400);
+
+  await sb().from('profiles').update({ role }).eq('id', c.req.param('id')).eq('organization_id', orgId);
+  return c.json({ ok: true });
+});
+
+// Remove member
+teamRoutes.delete('/members/:id', async (c) => {
+  const { orgId, userId } = getAuth(c);
+  const targetId = c.req.param('id');
+  if (targetId === userId) return c.json({ error: 'No puedes eliminarte a ti mismo' }, 400);
+
+  await sb().from('profiles').update({ organization_id: null }).eq('id', targetId).eq('organization_id', orgId);
+  return c.json({ ok: true });
+});

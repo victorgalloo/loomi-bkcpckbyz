@@ -92,7 +92,27 @@ export const sessionManager = {
         const errorStack = lastDisconnect?.error?.stack || boom?.stack || '';
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-        logger.info({ orgId, statusCode, errorMsg, errorStack, shouldReconnect }, 'WhatsApp connection closed');
+        // Detect specific error conditions and store reason for UI
+        let disconnectReason = 'unknown';
+        if (statusCode === DisconnectReason.loggedOut) {
+          disconnectReason = 'logged_out';
+        } else if (statusCode === DisconnectReason.connectionReplaced) {
+          disconnectReason = 'connection_replaced';
+        } else if (statusCode === 440 || errorMsg.includes('too many')) {
+          disconnectReason = 'too_many_devices';
+        } else if (statusCode === 408 || statusCode === 500) {
+          disconnectReason = 'timeout';
+        }
+
+        logger.info({ orgId, statusCode, errorMsg, disconnectReason, shouldReconnect }, 'WhatsApp connection closed');
+
+        // Save disconnect reason for dashboard
+        if (!shouldReconnect || disconnectReason === 'too_many_devices' || disconnectReason === 'connection_replaced') {
+          await db.upsertWhatsAppSession(orgId, {
+            status: 'disconnected',
+            metadata: { disconnect_reason: disconnectReason, error: errorMsg, at: new Date().toISOString() },
+          });
+        }
 
         if (shouldReconnect) {
           const attempts = reconnectAttempts.get(orgId) ?? 0;

@@ -12,6 +12,7 @@ import { analyticsRoutes } from './analytics.js';
 import { broadcastRoutes } from './broadcast.js';
 import { webhookRoutes } from './webhooks.js';
 import { calendarRoutes } from './calendar.js';
+import { teamRoutes } from './team.js';
 
 export const apiRoutes = new Hono();
 
@@ -32,3 +33,4 @@ apiRoutes.route('/analytics', analyticsRoutes);
 apiRoutes.route('/broadcast', broadcastRoutes);
 apiRoutes.route('/webhooks', webhookRoutes);
 apiRoutes.route('/calendar', calendarRoutes);
+apiRoutes.route('/team', teamRoutes);

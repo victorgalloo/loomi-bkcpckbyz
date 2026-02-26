@@ -268,7 +268,7 @@ export async function getWhatsAppSession(orgId: string) {
   return data;
 }
 
-export async function upsertWhatsAppSession(orgId: string, updates: { status?: string; qr_code?: string | null; phone_number?: string | null }): Promise<void> {
+export async function upsertWhatsAppSession(orgId: string, updates: { status?: string; qr_code?: string | null; phone_number?: string | null; metadata?: Record<string, unknown> }): Promise<void> {
   const existing = await getWhatsAppSession(orgId);
   if (existing) {
     await sb().from('whatsapp_sessions').update({ ...updates, updated_at: new Date().toISOString() }).eq('organization_id', orgId);

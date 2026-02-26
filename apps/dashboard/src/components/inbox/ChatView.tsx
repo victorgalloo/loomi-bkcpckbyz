@@ -30,7 +30,7 @@ const statusVariants: Record<string, 'success' | 'warning' | 'secondary' | 'outl
 };
 
 export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewProps) {
-  const { messages, conversation, loading, sendMessage } = useMessages(conversationId);
+  const { messages, conversation, loading, sendMessage, refetch } = useMessages(conversationId);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,12 +40,14 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
   const handleTakeOver = useCallback(async () => {
     if (!conversationId) return;
     await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
-  }, [conversationId]);
+    refetch();
+  }, [conversationId, refetch]);
 
   const handleReturnToBot = useCallback(async () => {
     if (!conversationId) return;
     await api.patch(`/api/conversations/${conversationId}`, { status: 'active' });
-  }, [conversationId]);
+    refetch();
+  }, [conversationId, refetch]);
 
   const handleManualSend = useCallback(async (text: string) => {
     if (!conversationId) return;

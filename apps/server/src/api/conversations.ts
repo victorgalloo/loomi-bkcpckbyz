@@ -59,9 +59,30 @@ conversationRoutes.get('/:id', async (c) => {
 });
 
 conversationRoutes.patch('/:id', async (c) => {
+  const { orgId } = getAuth(c);
   const body = await c.req.json();
-  await updateConversation(c.req.param('id'), body);
-  const updated = await getConversation(c.req.param('id'));
+  const convId = c.req.param('id');
+
+  await updateConversation(convId, body);
+
+  // If returning to active from handoff, resolve any open handoffs
+  if (body.status === 'active') {
+    const { data: openHandoffs } = await getSupabase()
+      .from('handoffs')
+      .select('id')
+      .eq('conversation_id', convId)
+      .eq('organization_id', orgId)
+      .in('status', ['pending', 'accepted']);
+
+    if (openHandoffs?.length) {
+      await getSupabase()
+        .from('handoffs')
+        .update({ status: 'resolved', resolved_at: new Date().toISOString() })
+        .in('id', openHandoffs.map(h => h.id));
+    }
+  }
+
+  const updated = await getConversation(convId);
   return c.json(updated);
 });
 
