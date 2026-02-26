@@ -4,6 +4,7 @@ import { AuthGuard } from '@/components/shared/AuthGuard';
 import { Sidebar } from '@/components/shared/Sidebar';
 import { MobileNav } from '@/components/shared/MobileNav';
 import { OnboardingTutorial } from '@/components/shared/OnboardingTutorial';
+import { CommandPalette } from '@/components/shared/CommandPalette';
 
 export default function DashboardLayout({
   children,
@@ -20,6 +21,7 @@ export default function DashboardLayout({
         <MobileNav />
       </div>
       <OnboardingTutorial />
+      <CommandPalette />
     </AuthGuard>
   );
 }

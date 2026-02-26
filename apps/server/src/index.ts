@@ -12,6 +12,7 @@ import { logger } from './logger.js';
 import { sessionManager } from './whatsapp/session-manager.js';
 import { getSupabase } from './db/client.js';
 import { checkStaleConversations } from './services/follow-up.js';
+import { widgetRoutes } from './api/widget.js';
 
 async function reconnectActiveSessions(): Promise<void> {
   try {
@@ -49,6 +50,9 @@ async function main() {
       return c.json({ error: 'Error al procesar el mensaje' }, 500);
     }
   });
+
+  // Widget (public, no auth)
+  app.route('/widget', widgetRoutes);
 
   // All other API routes require Supabase auth
   app.route('/api', apiRoutes);

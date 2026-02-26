@@ -105,6 +105,9 @@ export interface Conversation {
   lead_id: string | null;
   summary: string | null;
   metadata: Record<string, unknown>;
+  tags: string[];
+  pinned: boolean;
+  unread_count: number;
   last_message_at: string;
   created_at: string;
   updated_at: string;
@@ -199,7 +202,6 @@ export interface PaginatedResponse<T> {
 export interface ConversationWithLastMessage extends Conversation {
   last_message?: Message;
   lead?: Lead;
-  unread_count?: number;
 }
 
 export interface ConversationDetail extends Conversation {

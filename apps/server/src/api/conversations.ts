@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { listConversations, getConversation, getMessages, updateConversation, addMessage, exportConversations, searchMessages } from '../db/queries.js';
 import { getAuth } from './middleware.js';
+import { getSupabase } from '../db/client.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
 
@@ -62,6 +63,40 @@ conversationRoutes.patch('/:id', async (c) => {
   await updateConversation(c.req.param('id'), body);
   const updated = await getConversation(c.req.param('id'));
   return c.json(updated);
+});
+
+// Tags
+conversationRoutes.post('/:id/tags', async (c) => {
+  const { tag } = await c.req.json();
+  if (!tag) return c.json({ error: 'Tag requerido' }, 400);
+  const conv = await getConversation(c.req.param('id'));
+  if (!conv) return c.json({ error: 'Not found' }, 404);
+  const tags = Array.from(new Set([...(conv.tags || []), tag]));
+  await getSupabase().from('conversations').update({ tags }).eq('id', c.req.param('id'));
+  return c.json({ tags });
+});
+
+conversationRoutes.delete('/:id/tags/:tag', async (c) => {
+  const conv = await getConversation(c.req.param('id'));
+  if (!conv) return c.json({ error: 'Not found' }, 404);
+  const tags = (conv.tags || []).filter((t: string) => t !== c.req.param('tag'));
+  await getSupabase().from('conversations').update({ tags }).eq('id', c.req.param('id'));
+  return c.json({ tags });
+});
+
+// Pin/unpin
+conversationRoutes.post('/:id/pin', async (c) => {
+  const conv = await getConversation(c.req.param('id'));
+  if (!conv) return c.json({ error: 'Not found' }, 404);
+  const pinned = !conv.pinned;
+  await getSupabase().from('conversations').update({ pinned }).eq('id', c.req.param('id'));
+  return c.json({ pinned });
+});
+
+// Mark as read
+conversationRoutes.post('/:id/read', async (c) => {
+  await getSupabase().from('conversations').update({ unread_count: 0 }).eq('id', c.req.param('id'));
+  return c.json({ ok: true });
 });
 
 conversationRoutes.post('/:id/send', async (c) => {

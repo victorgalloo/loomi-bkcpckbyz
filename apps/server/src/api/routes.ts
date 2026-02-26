@@ -10,6 +10,7 @@ import { whatsappRoutes } from './whatsapp.js';
 import { onboardingRoutes } from './onboarding.js';
 import { analyticsRoutes } from './analytics.js';
 import { broadcastRoutes } from './broadcast.js';
+import { webhookRoutes } from './webhooks.js';
 
 export const apiRoutes = new Hono();
 
@@ -28,3 +29,4 @@ apiRoutes.route('/whatsapp', whatsappRoutes);
 apiRoutes.route('/onboarding', onboardingRoutes);
 apiRoutes.route('/analytics', analyticsRoutes);
 apiRoutes.route('/broadcast', broadcastRoutes);
+apiRoutes.route('/webhooks', webhookRoutes);
