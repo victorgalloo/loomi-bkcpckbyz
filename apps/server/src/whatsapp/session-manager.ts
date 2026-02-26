@@ -133,16 +133,35 @@ export const sessionManager = {
 
       for (const msg of upsert.messages) {
         if (msg.key.fromMe) continue;
-        const text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text ?? null;
+        let text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text ?? null;
+        if (!text) {
+          if (msg.message?.imageMessage) text = '[El cliente envió una imagen]';
+          else if (msg.message?.audioMessage) text = '[El cliente envió un audio]';
+          else if (msg.message?.videoMessage) text = '[El cliente envió un video]';
+          else if (msg.message?.documentMessage) text = `[El cliente envió un documento: ${msg.message.documentMessage.fileName || 'archivo'}]`;
+          else if (msg.message?.stickerMessage) text = '[Sticker]';
+          else if (msg.message?.contactMessage) text = `[El cliente compartió un contacto: ${msg.message.contactMessage.displayName || 'contacto'}]`;
+          else if (msg.message?.locationMessage) text = '[El cliente compartió una ubicación]';
+        }
         if (!text) continue;
         const jid = msg.key.remoteJid;
         if (!jid || jid.endsWith('@g.us')) continue;
+
+        try { await socket.presenceSubscribe(jid); await socket.sendPresenceUpdate('composing', jid); } catch {}
 
         await handleIncomingMessage(
           { orgId, phoneNumber: '+' + jid.split('@')[0], contactName: msg.pushName ?? undefined, messageText: text, whatsappMessageId: msg.key.id ?? '' },
           agentConfig,
           async (_to, reply) => { await socket.sendMessage(jid, { text: reply }); }
         );
+
+        try { await socket.sendPresenceUpdate('paused', jid); } catch {}
+      }
+    });
+
+    socket.ev.on('message-receipt.update', async (updates) => {
+      for (const { key, receipt } of updates) {
+        logger.debug({ messageId: key.id, receipt }, 'Message receipt update');
       }
     });
 
