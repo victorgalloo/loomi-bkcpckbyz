@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { listLeads, getLead, updateLead } from '../db/queries.js';
+import { getSupabase } from '../db/client.js';
 import { getAuth } from './middleware.js';
 
 export const leadRoutes = new Hono();
@@ -45,6 +46,22 @@ leadRoutes.get('/:id', async (c) => {
   const lead = await getLead(c.req.param('id'));
   if (!lead) return c.json({ error: 'Lead no encontrado' }, 404);
   return c.json(lead);
+});
+
+leadRoutes.post('/bulk', async (c) => {
+  const { orgId } = getAuth(c);
+  const { ids, action, status } = await c.req.json();
+  if (!ids?.length) return c.json({ error: 'IDs requeridos' }, 400);
+
+  const sb = getSupabase();
+  if (action === 'update_status' && status) {
+    await sb.from('leads').update({ status, updated_at: new Date().toISOString() }).in('id', ids).eq('organization_id', orgId);
+  } else if (action === 'delete') {
+    await sb.from('leads').delete().in('id', ids).eq('organization_id', orgId);
+  } else {
+    return c.json({ error: 'Acción no válida' }, 400);
+  }
+  return c.json({ ok: true, affected: ids.length });
 });
 
 leadRoutes.patch('/:id', async (c) => {

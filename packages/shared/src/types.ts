@@ -64,6 +64,9 @@ export interface AgentConfig {
   business_hours_end: number;
   after_hours_message: string;
 
+  // Quick replies
+  quick_replies: QuickReply[];
+
   // Advanced
   system_prompt_override: string | null;
 
@@ -80,6 +83,12 @@ export interface Product {
   description: string;
   price: string;
   features: string[];
+}
+
+export interface QuickReply {
+  id: string;
+  title: string;
+  message: string;
 }
 
 export interface FAQ {

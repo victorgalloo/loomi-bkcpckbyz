@@ -8,6 +8,8 @@ import { handoffRoutes } from './handoff.js';
 import { testChatRoutes } from './test-chat.js';
 import { whatsappRoutes } from './whatsapp.js';
 import { onboardingRoutes } from './onboarding.js';
+import { analyticsRoutes } from './analytics.js';
+import { broadcastRoutes } from './broadcast.js';
 
 export const apiRoutes = new Hono();
 
@@ -24,3 +26,5 @@ apiRoutes.route('/handoffs', handoffRoutes);
 apiRoutes.route('/test', testChatRoutes);
 apiRoutes.route('/whatsapp', whatsappRoutes);
 apiRoutes.route('/onboarding', onboardingRoutes);
+apiRoutes.route('/analytics', analyticsRoutes);
+apiRoutes.route('/broadcast', broadcastRoutes);

@@ -8,6 +8,8 @@ import {
   PhoneForwarded,
   Settings,
   FlaskConical,
+  BarChart3,
+  Megaphone,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -17,6 +19,8 @@ const navItems = [
   { href: '/inbox', label: 'Inbox', icon: MessageSquare },
   { href: '/leads', label: 'Leads', icon: Users },
   { href: '/handoff', label: 'Handoff', icon: PhoneForwarded },
+  { href: '/analytics', label: 'Analíticas', icon: BarChart3 },
+  { href: '/broadcast', label: 'Difusión', icon: Megaphone },
   { href: '/test', label: 'Pruebas', icon: FlaskConical },
   { href: '/settings', label: 'Ajustes', icon: Settings },
 ];

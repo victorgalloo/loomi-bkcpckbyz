@@ -8,6 +8,7 @@ import {
   PhoneForwarded,
   Settings,
   FlaskConical,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +16,7 @@ const navItems = [
   { href: '/inbox', label: 'Inbox', icon: MessageSquare },
   { href: '/leads', label: 'Leads', icon: Users },
   { href: '/handoff', label: 'Handoff', icon: PhoneForwarded },
-  { href: '/test', label: 'Pruebas', icon: FlaskConical },
+  { href: '/analytics', label: 'Analíticas', icon: BarChart3 },
   { href: '/settings', label: 'Ajustes', icon: Settings },
 ];
 

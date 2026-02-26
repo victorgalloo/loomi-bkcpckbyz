@@ -155,5 +155,6 @@ Responde EXCLUSIVAMENTE con JSON válido (sin markdown, sin backticks):
   "conversation_summary": "resumen breve"
 }`,
   created_at: '',
+  quick_replies: [],
   updated_at: '',
 };
