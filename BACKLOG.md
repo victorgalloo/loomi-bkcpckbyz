@@ -11,54 +11,54 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 - [ ] **Team invites** — admin invites agents by email, role assignment (admin/agent/viewer)
 
 ### WhatsApp
-- [ ] **QR reconnection on server restart** — auto-reconnect all active sessions on Railway cold start
+- [x] **QR reconnection on server restart** — auto-reconnect all active sessions on Railway cold start
 - [ ] **Multi-device warning** — detect "too many linked devices" error and show clear UI guidance
-- [ ] **Message delivery status** — track sent/delivered/read (Baileys provides this) and show ✓✓ in inbox
-- [ ] **Media messages** — handle images, audio, documents, stickers (not just text)
-- [ ] **Rate limiting** — WhatsApp bans aggressive bots; add cooldown between messages and daily caps
+- [x] **Message delivery status** — track sent/delivered/read (Baileys provides this) and show ✓✓ in inbox
+- [x] **Media messages** — handle images, audio, documents, stickers (not just text)
+- [x] **Rate limiting** — WhatsApp bans aggressive bots; add cooldown between messages and daily caps
 
 ### AI & Conversations
-- [ ] **Conversation pause during handoff** — AI should NOT respond while status is `handoff` (verify this works)
-- [ ] **Human agent reply from inbox** — admin types in ChatView → message sends via WhatsApp to customer
+- [x] **Conversation pause during handoff** — AI does NOT respond while status is `handoff`
+- [x] **Human agent reply from inbox** — admin types in ChatView → message sends via WhatsApp to customer
 - [ ] **Conversation context window** — currently loads all messages; cap at last 20 for Claude prompt to avoid token blowout
-- [ ] **Typing indicator** — show "escribiendo..." on WhatsApp while AI generates response
+- [x] **Typing indicator** — show "escribiendo..." on WhatsApp while AI generates response
 
 ### Data & Security
 - [ ] **RLS enforcement** — verify all Supabase queries respect org isolation (currently using service_role key, bypasses RLS)
-- [ ] **API rate limiting** — Hono middleware to prevent abuse (100 req/min per org)
-- [ ] **Input sanitization** — XSS prevention on all user inputs (business name, products, etc.)
+- [x] **API rate limiting** — Hono middleware to prevent abuse (100 req/min per org)
+- [x] **Input sanitization** — XSS prevention on all user inputs (business name, products, etc.)
 
 ---
 
 ## 🟡 P1 — High (needed for product-market fit)
 
 ### Analytics Dashboard
-- [ ] **Metrics overview page** — total conversations, avg response time, handoff rate, conversion rate, leads by status
+- [x] **Metrics overview page** — total conversations, avg response time, handoff rate, conversion rate, leads by status
 - [ ] **Conversation funnel** — visualize: new → qualified → demo → converted → lost
 - [ ] **AI performance stats** — handoff rate, avg lead score, resolution without human, avg conversation length
-- [ ] **Time-series charts** — conversations/day, leads/week, revenue pipeline (Chart.js or Recharts)
-- [ ] **Export to CSV** — leads, conversations, analytics
+- [x] **Time-series charts** — conversations/day, leads/week (Recharts line + bar charts)
+- [x] **Export to CSV** — leads and conversations export
 
 ### CRM Features
-- [ ] **Lead detail page** — full profile with timeline, all conversations, notes, score history
-- [ ] **Lead stages pipeline** — Kanban board (drag leads between stages like HubSpot deals)
+- [x] **Lead detail page** — full profile with timeline, all conversations, notes, score history
+- [x] **Lead stages pipeline** — Kanban board (drag leads between stages like HubSpot deals)
 - [ ] **Custom fields** — let tenants define their own lead qualification fields
 - [ ] **Lead tags/labels** — categorize leads (hot, cold, VIP, by product interest)
 - [ ] **Lead assignment** — assign leads to specific team members
-- [ ] **Bulk actions** — select multiple leads, change status, export, delete
+- [x] **Bulk actions** — select multiple leads, change status, delete
 
 ### AI Improvements
-- [ ] **Knowledge base / RAG** — upload PDFs, docs, FAQs for the AI to reference (not just scraped website)
-- [ ] **Custom AI instructions** — freeform prompt that overrides default sales behavior
-- [ ] **Multi-language auto-detect** — respond in the customer's language (Spanish, English, Portuguese)
-- [ ] **AI confidence scoring** — when confidence is low, auto-handoff instead of guessing
+- [x] **Knowledge base / document upload** — upload PDFs, DOCX, TXT for the AI to reference (+ website scraper)
+- [x] **Custom AI instructions** — freeform system_prompt_override in settings
+- [x] **Multi-language auto-detect** — respond in the customer's language (Spanish, English, Portuguese)
+- [x] **AI confidence scoring** — when confidence is low, auto-handoff instead of guessing
 - [ ] **Suggested replies** — AI suggests 3 reply options for human agents during handoff
-- [ ] **Follow-up automation** — if no reply in 24h, AI sends a follow-up message
-- [ ] **Business hours enforcement** — after-hours auto-reply with custom message (config exists, needs implementation)
+- [x] **Follow-up automation** — if no reply in 24h, AI sends a follow-up message
+- [x] **Business hours enforcement** — after-hours auto-reply with custom message
 
 ### WhatsApp Advanced
-- [ ] **Broadcast / bulk messaging** — send templated messages to segments (new product launch, promos)
-- [ ] **Quick replies / canned responses** — admin-defined shortcuts for common answers
+- [x] **Broadcast / bulk messaging** — send templated messages to segments (new product launch, promos)
+- [x] **Quick replies / canned responses** — admin-defined shortcuts for common answers
 - [ ] **Contact labels** — sync with WhatsApp native labels
 - [ ] **WhatsApp Catalog integration** — link products to WhatsApp Business catalog
 - [ ] **Voice message transcription** — use Whisper to transcribe audio messages before AI processes them
@@ -68,9 +68,10 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 ## 🟢 P2 — Medium (competitive differentiation)
 
 ### Integrations
-- [ ] **Zapier/Make webhooks** — fire events on new lead, handoff, conversion for external automation
+- [x] **Zapier/Make webhooks** — fire events on new lead, handoff, conversion for external automation (HMAC signing)
 - [ ] **CRM sync** — HubSpot, Pipedrive, Salesforce bi-directional sync
-- [ ] **Google Calendar** — AI schedules demos directly on admin's calendar
+- [x] **Calendar scheduling** — built-in scheduler with availability rules, AI auto-booking, 24h WhatsApp reminders
+- [ ] **Google Calendar sync** — OAuth2 integration to read/write Google Calendar events (phase 2 of calendar)
 - [ ] **Stripe/MercadoPago** — payment links in chat, track revenue per lead
 - [ ] **Shopify/WooCommerce** — order status lookup, abandoned cart recovery via WhatsApp
 - [ ] **Google Sheets export** — auto-sync leads to a spreadsheet
@@ -79,7 +80,7 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 - [ ] **Instagram DMs** — same AI agent responds on IG
 - [ ] **Facebook Messenger** — unified inbox
 - [ ] **Telegram** — for markets where Telegram is popular
-- [ ] **Web chat widget** — embeddable chat bubble for websites (like Intercom)
+- [x] **Web chat widget** — embeddable chat bubble for websites (`/widget/loomi-widget.js`)
 - [ ] **Email channel** — handle inbound sales emails with same AI
 
 ### Automation Workflows
@@ -89,13 +90,13 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 - [ ] **A/B testing** — test different AI personalities, opening messages, follow-up timing
 
 ### Dashboard UX
-- [ ] **Dark mode** — WhatsApp dark theme variant
+- [x] **Dark mode** — WhatsApp dark theme toggle, persisted to localStorage
 - [ ] **Real-time notifications** — browser push notifications for new messages and handoffs
-- [ ] **Keyboard shortcuts** — Cmd+K command palette, arrow keys to navigate conversations
-- [ ] **Conversation search** — full-text search across all messages
-- [ ] **Conversation tags** — tag conversations by topic, urgency, product
-- [ ] **Pinned conversations** — pin important chats to top
-- [ ] **Unread count badge** — show unread count on sidebar nav items and browser tab
+- [x] **Keyboard shortcuts** — Cmd+K command palette for quick navigation
+- [x] **Conversation search** — full-text search across all messages
+- [x] **Conversation tags** — tag conversations by topic, urgency, product
+- [x] **Pinned conversations** — pin important chats to top
+- [x] **Unread count badge** — show unread count on conversation list
 
 ---
 
@@ -113,7 +114,7 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 - [ ] **Multi-workspace** — one account, multiple businesses (agency model)
 - [ ] **Role-based permissions** — granular: who can see leads, who can change AI config, who can export data
 - [ ] **API keys** — REST API for external integrations with API key auth
-- [ ] **Webhook subscriptions** — real-time event streaming to external systems
+- [x] **Webhook subscriptions** — real-time event streaming to external systems (CRUD + HMAC signing)
 - [ ] **SLA monitoring** — response time SLAs with alerts
 
 ### AI Advanced
@@ -135,19 +136,19 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 
 ## 💡 Quick Wins (< 1 day each)
 
-- [ ] Favicon and OG meta tags for the dashboard
-- [ ] Loading skeletons on all pages (instead of spinners)
-- [ ] Toast notifications for save/error actions (not just inline text)
-- [ ] Empty states with illustrations for inbox, leads, handoffs
-- [ ] "Cerrar sesión" confirmation modal
-- [ ] Copy phone number to clipboard on click (leads table)
-- [ ] Relative time updates without page refresh (use `useInterval`)
+- [x] Favicon and OG meta tags for the dashboard
+- [x] Loading skeletons on all pages (instead of spinners)
+- [x] Toast notifications for save/error actions (sonner)
+- [x] Empty states with illustrations for inbox, leads, handoffs
+- [x] "Cerrar sesión" confirmation modal
+- [x] Copy phone number to clipboard on click (leads table)
+- [x] Relative time updates without page refresh (useInterval every 60s)
 - [ ] Mobile: swipe to archive conversations
 - [ ] Settings: preview how the AI responds with current config
 - [ ] Demo page: show Loomi branding + "Powered by Loomi" link
-- [ ] SEO landing page at `/` instead of redirect to login
+- [x] SEO landing page at `/` (hero + features + how it works + CTA)
 
 ---
 
-*Last updated: 2026-02-25*
+*Last updated: 2026-02-26*
 *Benchmarked against: Respond.io, Sintra.ai, ManyChat, Intercom, HubSpot, Drift, Apollo.io, Wati.io, Tidio*
