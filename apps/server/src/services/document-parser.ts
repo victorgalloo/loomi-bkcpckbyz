@@ -1,7 +1,4 @@
 import Anthropic from '@anthropic-ai/sdk';
-// @ts-ignore — pdf-parse v1 is CJS
-import pdfParse from 'pdf-parse';
-import mammoth from 'mammoth';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
 import type { ParsedBusinessInfo } from './website-parser.js';
@@ -17,11 +14,14 @@ const anthropic = new Anthropic({
 // ── Text Extraction ─────────────────────────────────────────────────────
 
 async function extractTextFromPDF(buffer: Buffer): Promise<string> {
+  // Dynamic import to avoid pdf-parse v1 test file loading at startup
+  const pdfParse = (await import('pdf-parse')).default;
   const data = await pdfParse(buffer);
   return data.text || '';
 }
 
 async function extractTextFromDocx(buffer: Buffer): Promise<string> {
+  const mammoth = await import('mammoth');
   const result = await mammoth.extractRawText({ buffer });
   return result.value || '';
 }
