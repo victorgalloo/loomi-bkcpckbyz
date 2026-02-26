@@ -13,6 +13,18 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const check = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
+        // Check onboarding status
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('onboarding_completed')
+          .eq('id', session.user.id)
+          .single();
+
+        if (!profile?.onboarding_completed && !window.location.pathname.startsWith('/onboarding')) {
+          router.replace('/onboarding');
+          setLoading(false);
+          return;
+        }
         setAuthenticated(true);
       } else {
         router.replace('/login');

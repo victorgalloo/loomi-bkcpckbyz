@@ -160,7 +160,7 @@ export default function OnboardingPage() {
     setLoading(true);
     try {
       await api.post('/api/onboarding/save', config);
-      router.push('/test');
+      router.push('/inbox');
     } catch {
       alert('Error al guardar');
     } finally {

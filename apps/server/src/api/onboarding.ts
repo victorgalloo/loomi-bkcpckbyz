@@ -202,9 +202,23 @@ Sé amigable y guía al usuario para configurar todo lo necesario.`,
 // Save onboarding config (bulk update)
 onboardingRoutes.post('/save', async (c) => {
   const body = await c.req.json();
-  const { orgId } = getAuth(c);
+  const { orgId, userId } = getAuth(c);
   const updated = await upsertAgentConfig(orgId, body);
+
+  // Mark onboarding as completed
+  const { getSupabase } = await import('../db/client.js');
+  await getSupabase().from('profiles').update({ onboarding_completed: true, onboarding_step: 4 }).eq('id', userId);
+
   return c.json({ success: true, config: updated });
+});
+
+// Track onboarding step progress
+onboardingRoutes.post('/step', async (c) => {
+  const { step } = await c.req.json();
+  const { userId } = getAuth(c);
+  const { getSupabase } = await import('../db/client.js');
+  await getSupabase().from('profiles').update({ onboarding_step: step }).eq('id', userId);
+  return c.json({ ok: true });
 });
 
 // Get current config  
