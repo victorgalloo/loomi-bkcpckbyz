@@ -1,10 +1,47 @@
 import { Hono } from 'hono';
-import { listConversations, getConversation, getMessages, updateConversation, addMessage } from '../db/queries.js';
+import { listConversations, getConversation, getMessages, updateConversation, addMessage, exportConversations, searchMessages } from '../db/queries.js';
 import { getAuth } from './middleware.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
 
 export const conversationRoutes = new Hono();
+
+function csvEscape(val: unknown): string {
+  return `"${String(val ?? '').replace(/"/g, '""')}"`;
+}
+
+conversationRoutes.get('/export', async (c) => {
+  const { orgId } = getAuth(c);
+  const rows = await exportConversations(orgId);
+
+  const header = ['contact_name', 'phone_number', 'status', 'message_count', 'last_message_at', 'created_at'];
+  const csvRows = rows.map((r) => [
+    csvEscape(r.contact_name),
+    csvEscape(r.phone_number),
+    csvEscape(r.status),
+    csvEscape(r.message_count),
+    csvEscape(r.last_message_at),
+    csvEscape(r.created_at),
+  ].join(','));
+
+  const csv = [header.join(','), ...csvRows].join('\n');
+
+  return new Response(csv, {
+    headers: {
+      'Content-Type': 'text/csv',
+      'Content-Disposition': 'attachment; filename=conversations.csv',
+    },
+  });
+});
+
+conversationRoutes.get('/search', async (c) => {
+  const { orgId } = getAuth(c);
+  const q = c.req.query('q') || '';
+  if (!q.trim()) return c.json({ data: [] });
+
+  const results = await searchMessages(orgId, q.trim());
+  return c.json({ data: results });
+});
 
 conversationRoutes.get('/', async (c) => {
   const { orgId } = getAuth(c);

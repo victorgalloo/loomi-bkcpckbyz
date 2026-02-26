@@ -182,6 +182,84 @@ export async function updateHandoff(handoffId: string, updates: { status?: strin
 }
 
 // ============================================================================
+// Export / Search helpers
+// ============================================================================
+
+export async function exportConversations(orgId: string) {
+  const { data: convs } = await sb()
+    .from('conversations')
+    .select('*')
+    .eq('organization_id', orgId)
+    .order('created_at', { ascending: false });
+  if (!convs) return [];
+
+  const results = [];
+  for (const c of convs) {
+    const { count } = await sb()
+      .from('messages')
+      .select('*', { count: 'exact', head: true })
+      .eq('conversation_id', c.id);
+    const { data: lastMsgs } = await sb()
+      .from('messages')
+      .select('content, created_at')
+      .eq('conversation_id', c.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    results.push({
+      contact_name: c.contact_name ?? '',
+      phone_number: c.phone_number,
+      status: c.status,
+      message_count: count ?? 0,
+      last_message_at: c.last_message_at,
+      created_at: c.created_at,
+    });
+  }
+  return results;
+}
+
+export async function searchMessages(orgId: string, query: string) {
+  const { data: convs } = await sb()
+    .from('conversations')
+    .select('id, contact_name, phone_number, status, last_message_at')
+    .eq('organization_id', orgId);
+  if (!convs || convs.length === 0) return [];
+
+  const convMap = new Map(convs.map((c) => [c.id, c]));
+  const convIds = [...convMap.keys()];
+
+  const { data: messages } = await sb()
+    .from('messages')
+    .select('id, conversation_id, content, created_at')
+    .in('conversation_id', convIds)
+    .ilike('content', `%${query}%`)
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  if (!messages || messages.length === 0) return [];
+
+  const seen = new Set<string>();
+  const results = [];
+  for (const msg of messages) {
+    if (seen.has(msg.conversation_id)) continue;
+    seen.add(msg.conversation_id);
+    const conv = convMap.get(msg.conversation_id);
+    if (!conv) continue;
+    results.push({
+      id: conv.id,
+      contact_name: conv.contact_name,
+      phone_number: conv.phone_number,
+      status: conv.status,
+      last_message_at: conv.last_message_at,
+      matching_message: {
+        content: msg.content,
+        created_at: msg.created_at,
+      },
+    });
+  }
+  return results;
+}
+
+// ============================================================================
 // WhatsApp Sessions
 // ============================================================================
 
