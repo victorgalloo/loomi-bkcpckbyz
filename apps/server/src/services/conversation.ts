@@ -28,6 +28,23 @@ export async function processIncomingMessage(
   await addMessage(conv.id, 'user', messageText, waMessageId);
   const lead = await getOrCreateLead(orgId, conv.id, phoneNumber);
 
+  // Business hours check
+  if (agentConfig.after_hours_message) {
+    const tz = agentConfig.timezone || 'America/Mexico_City';
+    const now = new Date();
+    const localHour = parseInt(
+      new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: tz }).format(now),
+      10
+    );
+    const start = agentConfig.business_hours_start ?? 0;
+    const end = agentConfig.business_hours_end ?? 23;
+    const isOutsideHours = localHour < start || localHour >= end;
+    if (isOutsideHours) {
+      await addMessage(conv.id, 'assistant', agentConfig.after_hours_message);
+      return { reply: agentConfig.after_hours_message, conversationId: conv.id };
+    }
+  }
+
   const aiResponse = await generateResponse(agentConfig, conv.id);
 
   await addMessage(conv.id, 'assistant', aiResponse.reply, undefined, {

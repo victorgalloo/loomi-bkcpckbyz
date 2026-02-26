@@ -14,6 +14,7 @@ interface AgentConfig {
   custom_personality: string | null;
   sales_mode: 'schedule_demo' | 'direct_close' | 'lead_capture' | 'flexible';
   qualification_questions: number;
+  system_prompt_override: string | null;
 }
 
 const toneLabels: Record<string, string> = {
@@ -35,6 +36,7 @@ export function AgentSettings() {
     custom_personality: '',
     sales_mode: 'flexible',
     qualification_questions: 3,
+    system_prompt_override: '',
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -46,6 +48,7 @@ export function AgentSettings() {
         custom_personality: res.agent_config.custom_personality ?? '',
         sales_mode: res.agent_config.sales_mode ?? 'flexible',
         qualification_questions: res.agent_config.qualification_questions ?? 3,
+        system_prompt_override: res.agent_config.system_prompt_override ?? '',
       });
     }).catch(() => {});
   }, []);
@@ -124,6 +127,20 @@ export function AgentSettings() {
           <span>1</span>
           <span>10</span>
         </div>
+      </div>
+
+      <div>
+        <Label>Instrucciones personalizadas</Label>
+        <p className="mb-2 text-xs text-wa-text-secondary">
+          Agrega instrucciones adicionales que el agente seguirá en cada conversación
+        </p>
+        <Textarea
+          value={form.system_prompt_override ?? ''}
+          onChange={(e) => setForm((f) => ({ ...f, system_prompt_override: e.target.value }))}
+          placeholder="Ej: Siempre menciona nuestra garantía de 30 días. Nunca ofrezcas descuentos mayores al 10%..."
+          className="mt-1.5"
+          rows={5}
+        />
       </div>
 
       <Button onClick={handleSave} disabled={saving}>

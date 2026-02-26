@@ -11,6 +11,7 @@ import { generateDemoResponse } from './ai/demo-engine.js';
 import { logger } from './logger.js';
 import { sessionManager } from './whatsapp/session-manager.js';
 import { getSupabase } from './db/client.js';
+import { checkStaleConversations } from './services/follow-up.js';
 
 async function reconnectActiveSessions(): Promise<void> {
   try {
@@ -57,6 +58,11 @@ async function main() {
   });
 
   setTimeout(reconnectActiveSessions, 3000);
+
+  // Follow-up automation: check every 4 hours
+  setInterval(() => {
+    checkStaleConversations().catch((err) => logger.warn({ err }, 'Follow-up check failed'));
+  }, 14400000);
 }
 
 main().catch((err) => { logger.error(err, 'Startup failed'); process.exit(1); });

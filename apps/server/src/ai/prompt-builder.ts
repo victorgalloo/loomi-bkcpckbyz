@@ -118,11 +118,7 @@ function getSalesMethodology(config: AgentConfig): string {
 }
 
 export function buildSystemPrompt(config: AgentConfig): string {
-  if (config.system_prompt_override) {
-    return config.system_prompt_override;
-  }
-
-  return `# IDENTIDAD
+  const prompt = `# IDENTIDAD
 Eres el asistente de ventas de **${config.business_name}** en WhatsApp.
 ${config.business_description ? `\n${config.business_description}` : ''}
 ${config.industry ? `\nIndustria: ${config.industry}` : ''}
@@ -196,5 +192,17 @@ Responde EXCLUSIVAMENTE con un objeto JSON válido (sin markdown, sin backticks,
   * Estás a punto de cerrar y necesitas confirmar disponibilidad/precios que no tienes
   * El cliente está muy enojado o frustrado
 - "handoff_reason": Razón breve del handoff (solo si needs_handoff es true)
-- "conversation_summary": Resumen de 1 línea del estado actual (ej: "Lead calificado, interesado en Plan Pro, próximo paso: agendar demo")`;
+- "conversation_summary": Resumen de 1 línea del estado actual (ej: "Lead calificado, interesado en Plan Pro, próximo paso: agendar demo")
+
+# IDIOMA
+IMPORTANTE: Detecta el idioma del cliente y responde en el mismo idioma. Si escriben en inglés, responde en inglés. Si escriben en portugués, responde en portugués. Tu idioma predeterminado es español mexicano.
+
+# CONFIANZA Y ESCALACIÓN
+Si no estás seguro de la respuesta o el cliente hace una pregunta muy técnica/específica que no puedes resolver, activa needs_handoff=true con razón "Pregunta fuera del alcance del bot".`;
+
+  if (config.system_prompt_override) {
+    return prompt + '\n\n## Instrucciones adicionales del usuario\n' + config.system_prompt_override;
+  }
+
+  return prompt;
 }
