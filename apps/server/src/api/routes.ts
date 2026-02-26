@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { authMiddleware } from './middleware.js';
+import { rateLimitMiddleware } from './rate-limit.js';
 import { conversationRoutes } from './conversations.js';
 import { leadRoutes } from './leads.js';
 import { settingsRoutes } from './settings.js';
@@ -9,6 +10,9 @@ import { whatsappRoutes } from './whatsapp.js';
 import { onboardingRoutes } from './onboarding.js';
 
 export const apiRoutes = new Hono();
+
+// Rate limiting applied before auth
+apiRoutes.use('/*', rateLimitMiddleware);
 
 // All API routes require authentication
 apiRoutes.use('/*', authMiddleware);
