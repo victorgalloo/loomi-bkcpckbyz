@@ -11,6 +11,7 @@ import { WhatsAppSettings } from '@/components/settings/WhatsAppSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { QuickRepliesSettings } from '@/components/settings/QuickRepliesSettings';
 import { WebhookSettings } from '@/components/settings/WebhookSettings';
+import { CalendarSettings } from '@/components/settings/CalendarSettings';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -217,6 +218,7 @@ export default function SettingsPage() {
               <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
               <TabsTrigger value="quick-replies">Respuestas rápidas</TabsTrigger>
               <TabsTrigger value="notifications">Notificaciones</TabsTrigger>
+              <TabsTrigger value="calendar">Calendario</TabsTrigger>
               <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
             </TabsList>
 
@@ -246,6 +248,10 @@ export default function SettingsPage() {
 
             <TabsContent value="notifications">
               <NotificationSettings />
+            </TabsContent>
+
+            <TabsContent value="calendar">
+              <CalendarSettings />
             </TabsContent>
 
             <TabsContent value="webhooks">

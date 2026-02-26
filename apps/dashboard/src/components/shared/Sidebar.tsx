@@ -10,6 +10,7 @@ import {
   FlaskConical,
   BarChart3,
   Megaphone,
+  CalendarDays,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,6 +21,7 @@ const navItems = [
   { href: '/leads', label: 'Leads', icon: Users },
   { href: '/handoff', label: 'Handoff', icon: PhoneForwarded },
   { href: '/analytics', label: 'Analíticas', icon: BarChart3 },
+  { href: '/calendar', label: 'Calendario', icon: CalendarDays },
   { href: '/broadcast', label: 'Difusión', icon: Megaphone },
   { href: '/test', label: 'Pruebas', icon: FlaskConical },
   { href: '/settings', label: 'Ajustes', icon: Settings },

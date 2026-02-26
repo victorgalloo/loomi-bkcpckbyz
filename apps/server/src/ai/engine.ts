@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
-import { buildSystemPrompt } from './prompt-builder.js';
+import { buildSystemPrompt, buildCalendarContext } from './prompt-builder.js';
+import { getAvailableSlots } from '../api/calendar.js';
 import { parseAIResponse } from './lead-extractor.js';
 import { getRecentMessages } from '../db/queries.js';
 import type { AgentConfig, AIResponse } from '@loomi/shared';
@@ -31,9 +32,20 @@ const HISTORY_LIMIT = 20;
 
 export async function generateResponse(
   agentConfig: AgentConfig,
-  conversationId: string
+  conversationId: string,
+  orgId?: string
 ): Promise<AIResponse> {
-  const systemPrompt = buildSystemPrompt(agentConfig);
+  let systemPrompt = buildSystemPrompt(agentConfig);
+
+  // Inject calendar context if org has availability configured
+  if (orgId) {
+    try {
+      const slots = await getAvailableSlots(orgId, 7);
+      if (slots.length > 0) {
+        systemPrompt += buildCalendarContext(slots);
+      }
+    } catch {} // silently skip if calendar not configured
+  }
   const messages = await getRecentMessages(conversationId, HISTORY_LIMIT);
 
   const claudeMessages = messages

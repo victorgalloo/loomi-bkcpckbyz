@@ -206,3 +206,38 @@ Si no estás seguro de la respuesta o el cliente hace una pregunta muy técnica/
 
   return prompt;
 }
+
+export function buildCalendarContext(slots: { date: string; time: string; datetime: string }[]): string {
+  if (!slots.length) return '';
+
+  // Group by date, show max 3 dates with 3 slots each
+  const grouped: Record<string, typeof slots> = {};
+  for (const s of slots) {
+    if (!grouped[s.date]) grouped[s.date] = [];
+    grouped[s.date]!.push(s);
+  }
+
+  const lines = Object.entries(grouped).slice(0, 5).map(([date, daySlots]) => {
+    const times = daySlots.slice(0, 4).map(s => s.time).join(', ');
+    return `📅 ${date}: ${times}`;
+  });
+
+  return `\n\n# AGENDA / CITAS
+Tienes acceso a la agenda del negocio. Cuando el cliente quiera agendar una cita, demo, o reunión:
+1. Muestra los horarios disponibles de los próximos días
+2. Pide que elija uno
+3. Confirma nombre y horario
+4. En tu JSON, incluye "schedule_appointment" con los datos
+
+Horarios disponibles:
+${lines.join('\n')}
+
+## Formato para agendar
+Cuando el cliente confirme un horario, agrega este campo a tu JSON de respuesta:
+"schedule_appointment": {
+  "datetime": "ISO datetime del slot elegido",
+  "customer_name": "nombre del cliente si lo tienes"
+}
+Si no hay que agendar, no incluyas este campo.`;
+}
+

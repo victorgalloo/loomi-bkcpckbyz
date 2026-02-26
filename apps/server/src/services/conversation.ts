@@ -1,5 +1,6 @@
 import { getOrCreateConversation, addMessage, messageExists, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
 import { generateResponse } from '../ai/engine.js';
+import { getSupabase } from '../db/client.js';
 import type { AgentConfig } from '@loomi/shared';
 import { logger } from '../logger.js';
 import { sendHandoffNotification } from './notifications.js';
@@ -45,7 +46,7 @@ export async function processIncomingMessage(
     }
   }
 
-  const aiResponse = await generateResponse(agentConfig, conv.id);
+  const aiResponse = await generateResponse(agentConfig, conv.id, orgId);
 
   await addMessage(conv.id, 'assistant', aiResponse.reply, undefined, {
     extracted_info: aiResponse.extracted_info,
@@ -68,6 +69,28 @@ export async function processIncomingMessage(
 
   if (aiResponse.conversation_summary) {
     await updateConversation(conv.id, { summary: aiResponse.conversation_summary } as any);
+  }
+
+  // Auto-book appointment if AI scheduled one
+  const rawResponse = aiResponse as any;
+  if (rawResponse.schedule_appointment?.datetime) {
+    try {
+      const appt = rawResponse.schedule_appointment;
+      await getSupabase().from('appointments').insert({
+        organization_id: orgId,
+        conversation_id: conv.id,
+        customer_name: appt.customer_name || info.name || conv.contact_name || null,
+        customer_phone: phoneNumber,
+        customer_email: info.email || null,
+        scheduled_at: appt.datetime,
+        duration_min: 30,
+        status: 'confirmed',
+        notes: `Agendado automáticamente por IA. ${aiResponse.conversation_summary || ''}`,
+      });
+      logger.info({ orgId, phone: phoneNumber, datetime: appt.datetime }, 'AI auto-booked appointment');
+    } catch (err) {
+      logger.warn({ err }, 'Failed to auto-book appointment');
+    }
   }
 
   if (aiResponse.needs_handoff && aiResponse.handoff_reason) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, MessageSquare, Users, PhoneForwarded, BarChart3, Settings, Megaphone, FlaskConical } from 'lucide-react';
+import { Search, MessageSquare, Users, PhoneForwarded, BarChart3, Settings, Megaphone, FlaskConical, CalendarDays } from 'lucide-react';
 
 const COMMANDS = [
   { label: 'Inbox', href: '/inbox', icon: MessageSquare, keywords: 'mensajes chat conversaciones' },
@@ -10,6 +10,7 @@ const COMMANDS = [
   { label: 'Pipeline', href: '/leads/pipeline', icon: Users, keywords: 'kanban embudo ventas' },
   { label: 'Handoff', href: '/handoff', icon: PhoneForwarded, keywords: 'transferir humano agente' },
   { label: 'Analíticas', href: '/analytics', icon: BarChart3, keywords: 'estadísticas métricas reportes' },
+  { label: 'Calendario', href: '/calendar', icon: CalendarDays, keywords: 'citas agenda appointments demos' },
   { label: 'Difusión', href: '/broadcast', icon: Megaphone, keywords: 'broadcast masivo mensaje' },
   { label: 'Pruebas', href: '/test', icon: FlaskConical, keywords: 'demo test chat' },
   { label: 'Ajustes', href: '/settings', icon: Settings, keywords: 'configuración perfil whatsapp' },

@@ -12,6 +12,7 @@ import { logger } from './logger.js';
 import { sessionManager } from './whatsapp/session-manager.js';
 import { getSupabase } from './db/client.js';
 import { checkStaleConversations } from './services/follow-up.js';
+import { checkUpcomingReminders } from './api/calendar.js';
 import { widgetRoutes } from './api/widget.js';
 
 async function reconnectActiveSessions(): Promise<void> {
@@ -67,6 +68,11 @@ async function main() {
   setInterval(() => {
     checkStaleConversations().catch((err) => logger.warn({ err }, 'Follow-up check failed'));
   }, 14400000);
+
+  // Appointment reminders: check every hour
+  setInterval(() => {
+    checkUpcomingReminders().catch((err) => logger.warn({ err }, 'Reminder check failed'));
+  }, 3600000);
 }
 
 main().catch((err) => { logger.error(err, 'Startup failed'); process.exit(1); });
