@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Download } from 'lucide-react';
 import { Header } from '@/components/shared/Header';
 import { LeadTable } from '@/components/leads/LeadTable';
 import { useLeads } from '@/hooks/useLeads';
 import { Select, SelectItem } from '@/components/ui/select';
+import { downloadCSV } from '@/lib/api';
 
 const statusOptions = [
   { value: 'all', label: 'Todos' },
@@ -20,7 +21,17 @@ const statusOptions = [
 export default function LeadsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
   const { leads, loading, updateLead } = useLeads(statusFilter, search);
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      await downloadCSV('/api/leads/export', 'leads.csv');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -49,6 +60,14 @@ export default function LeadsPage() {
             </SelectItem>
           ))}
         </Select>
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="flex items-center gap-2 rounded-lg border border-wa-border bg-white px-3 py-1.5 text-sm font-medium text-wa-text-primary hover:bg-wa-hover disabled:opacity-50 transition-colors whitespace-nowrap"
+        >
+          <Download className="h-4 w-4" />
+          {exporting ? 'Exportando...' : 'Exportar CSV'}
+        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
