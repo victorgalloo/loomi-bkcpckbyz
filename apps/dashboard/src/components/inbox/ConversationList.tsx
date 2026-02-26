@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, MessageSquare } from 'lucide-react';
 import { cn, formatRelativeTime, getInitials, truncate } from '@/lib/utils';
 import { Avatar } from '@/components/ui/avatar';
 
@@ -94,8 +94,12 @@ export function ConversationList({
       {/* Conversations */}
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-wa-text-secondary">
-            <p className="text-sm">No hay conversaciones</p>
+          <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 mb-4">
+              <MessageSquare className="h-8 w-8 text-green-500" />
+            </div>
+            <p className="text-[15px] font-semibold text-wa-text-primary mb-1">Sin conversaciones</p>
+            <p className="text-sm text-wa-text-secondary">Conecta tu WhatsApp y empieza a recibir mensajes</p>
           </div>
         ) : (
           filtered.map((conversation) => (

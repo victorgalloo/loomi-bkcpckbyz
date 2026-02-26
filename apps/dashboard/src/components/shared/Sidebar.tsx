@@ -53,7 +53,7 @@ export function Sidebar() {
       </nav>
 
       <button
-        onClick={() => signOut()}
+        onClick={() => { if (!confirm('¿Seguro que quieres cerrar sesión?')) return; signOut(); }}
         title="Cerrar sesión"
         className="flex h-12 w-12 items-center justify-center rounded-xl text-white/60 transition-colors hover:bg-white/10 hover:text-white"
       >
