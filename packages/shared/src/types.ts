@@ -145,6 +145,11 @@ export interface Lead {
   score: number;
   status: 'new' | 'qualified' | 'contacted' | 'demo_scheduled' | 'converted' | 'lost';
 
+  // Organization
+  tags: string[];
+  assigned_to: string | null;
+  custom_fields: Record<string, unknown>;
+
   // Meta
   source: string;
   notes: string | null;

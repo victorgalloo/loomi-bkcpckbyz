@@ -61,3 +61,77 @@ analyticsRoutes.get('/', async (c) => {
     leads_by_status: leadsByStatus,
   });
 });
+
+// ── Conversation Funnel ─────────────────────────────────────────────────
+analyticsRoutes.get('/funnel', async (c) => {
+  const { orgId } = getAuth(c);
+
+  const { data: leads } = await sb()
+    .from('leads')
+    .select('status')
+    .eq('organization_id', orgId);
+
+  const stages = ['new', 'contacted', 'qualified', 'demo_scheduled', 'converted', 'lost'] as const;
+  const counts: Record<string, number> = {};
+  stages.forEach(s => { counts[s] = 0; });
+  for (const l of leads ?? []) {
+    const s = l.status as string;
+    if (s in counts) counts[s]!++;
+  }
+
+  const labels: Record<string, string> = { new: 'Nuevos', contacted: 'Contactados', qualified: 'Calificados', demo_scheduled: 'Demo agendado', converted: 'Convertidos' };
+  const funnelStages = ['new', 'contacted', 'qualified', 'demo_scheduled', 'converted'];
+  const funnel = funnelStages.map(stage => ({
+    stage,
+    count: counts[stage] ?? 0,
+    label: labels[stage] || stage,
+  }));
+
+  const total = leads?.length ?? 0;
+  const converted = counts['converted'] ?? 0;
+  const lost = counts['lost'] ?? 0;
+
+  return c.json({
+    funnel,
+    total_leads: total,
+    conversion_rate: total > 0 ? Math.round((converted / total) * 100) : 0,
+    lost_rate: total > 0 ? Math.round((lost / total) * 100) : 0,
+  });
+});
+
+// ── AI Performance Stats ────────────────────────────────────────────────
+analyticsRoutes.get('/ai-performance', async (c) => {
+  const { orgId } = getAuth(c);
+
+  const [convResult, handoffResult, msgResult] = await Promise.all([
+    sb().from('conversations').select('id, status', { count: 'exact' }).eq('organization_id', orgId),
+    sb().from('handoffs').select('id, status', { count: 'exact' }).eq('organization_id', orgId),
+    sb().from('conversations')
+      .select('id')
+      .eq('organization_id', orgId)
+      .then(async ({ data: convs }) => {
+        if (!convs?.length) return { total: 0, aiMessages: 0, avgPerConv: 0 };
+        const convIds = convs.map(c => c.id);
+        const { count: total } = await sb().from('messages').select('*', { count: 'exact', head: true }).in('conversation_id', convIds);
+        const { count: aiMsgs } = await sb().from('messages').select('*', { count: 'exact', head: true }).in('conversation_id', convIds).eq('role', 'assistant');
+        return { total: total ?? 0, aiMessages: aiMsgs ?? 0, avgPerConv: convs.length > 0 ? Math.round((total ?? 0) / convs.length) : 0 };
+      }),
+  ]);
+
+  const totalConvs = convResult.count ?? 0;
+  const totalHandoffs = handoffResult.count ?? 0;
+  const resolvedWithoutHuman = totalConvs - totalHandoffs;
+  const handoffRate = totalConvs > 0 ? Math.round((totalHandoffs / totalConvs) * 100) : 0;
+  const resolutionRate = totalConvs > 0 ? Math.round((resolvedWithoutHuman / totalConvs) * 100) : 0;
+
+  return c.json({
+    total_conversations: totalConvs,
+    total_handoffs: totalHandoffs,
+    resolved_without_human: Math.max(0, resolvedWithoutHuman),
+    handoff_rate: handoffRate,
+    ai_resolution_rate: resolutionRate,
+    total_messages: msgResult.total,
+    ai_messages: msgResult.aiMessages,
+    avg_messages_per_conversation: msgResult.avgPerConv,
+  });
+});
