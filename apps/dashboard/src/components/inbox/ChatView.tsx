@@ -42,6 +42,19 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
     await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
   }, [conversationId]);
 
+  const handleReturnToBot = useCallback(async () => {
+    if (!conversationId) return;
+    await api.patch(`/api/conversations/${conversationId}`, { status: 'active' });
+  }, [conversationId]);
+
+  const handleManualSend = useCallback(async (text: string) => {
+    if (!conversationId) return;
+    if (conversation?.status === 'active') {
+      await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
+    }
+    await sendMessage(text);
+  }, [conversationId, conversation?.status, sendMessage]);
+
   if (!conversationId) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center bg-wa-hover">
@@ -97,6 +110,12 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isHandoff && (
+            <Button variant='outline' size='sm' onClick={handleReturnToBot} className='text-xs'>
+              <Bot className='mr-1.5 h-3.5 w-3.5' />
+              Devolver al bot
+            </Button>
+          )}
           {isActive && (
             <Button
               variant="outline"
@@ -124,6 +143,12 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
           Loomi está respondiendo
         </div>
       )}
+      {isHandoff && (
+        <div className='flex items-center justify-center gap-2 bg-yellow-50 py-1.5 text-xs text-yellow-700 border-b border-yellow-200'>
+          <HandMetal className='h-3.5 w-3.5' />
+          Modo manual — el bot está pausado
+        </div>
+      )}
 
       {/* Messages */}
       <div className="wa-chat-bg flex-1 overflow-y-auto px-3 md:px-12 py-4">
@@ -139,8 +164,8 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
         <div ref={bottomRef} />
       </div>
 
-      {/* Chat Input (only for handoff) */}
-      {isHandoff && <ChatInput onSend={sendMessage} />}
+      {/* Chat Input (always shown) */}
+      <ChatInput onSend={handleManualSend} />
     </div>
   );
 }
