@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, ChevronRight } from 'lucide-react';
+import { ExternalLink, ChevronRight, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectItem } from '@/components/ui/select';
@@ -55,6 +55,7 @@ const statusColors: Record<string, 'success' | 'info' | 'warning' | 'default' | 
 export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleRowClick = (lead: Lead) => {
     setSelectedLead(lead);
@@ -79,8 +80,16 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
           <tbody>
             {leads.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-sm text-wa-text-secondary">
-                  No hay leads aún
+                <td colSpan={7} className="px-4 py-16 text-center">
+                  <div className="flex flex-col items-center justify-center gap-3">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+                      <Users className="h-8 w-8 text-green-500" />
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-semibold text-wa-text-primary">Sin leads todavía</p>
+                      <p className="text-sm text-wa-text-secondary mt-1">Los leads aparecerán cuando tus clientes escriban por WhatsApp</p>
+                    </div>
+                  </div>
                 </td>
               </tr>
             ) : (
@@ -96,8 +105,21 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                   <td className="px-4 py-3 text-sm text-wa-text-secondary">
                     {lead.company || '—'}
                   </td>
-                  <td className="px-4 py-3 text-sm text-wa-text-secondary">
-                    {lead.phone_number}
+                  <td
+                    className="px-4 py-3 text-sm cursor-pointer select-none transition-colors hover:text-wa-green"
+                    title="Copiar teléfono"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigator.clipboard.writeText(lead.phone_number);
+                      setCopiedId(lead.id);
+                      setTimeout(() => setCopiedId(null), 1500);
+                    }}
+                  >
+                    {copiedId === lead.id ? (
+                      <span className="text-wa-green font-medium">¡Copiado!</span>
+                    ) : (
+                      lead.phone_number
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">

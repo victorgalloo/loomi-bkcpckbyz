@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useCallback } from 'react';
+import { Suspense, useState, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useConversations } from '@/hooks/useConversations';
 import { ConversationList } from '@/components/inbox/ConversationList';
@@ -47,6 +47,12 @@ function InboxContent() {
 
   const { conversations, loading } = useConversations(filter === 'all' ? undefined : filter);
   const { conversation } = useMessages(selectedId);
+
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick(v => v + 1), 60000);
+    return () => clearInterval(t);
+  }, []);
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);
