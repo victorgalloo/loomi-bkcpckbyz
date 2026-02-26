@@ -19,6 +19,12 @@ export async function processIncomingMessage(
   }
 
   const conv = await getOrCreateConversation(orgId, phoneNumber, contactName);
+
+  if (conv.status === 'handoff') {
+    await addMessage(conv.id, 'user', messageText, waMessageId);
+    return { reply: '', conversationId: conv.id };
+  }
+
   await addMessage(conv.id, 'user', messageText, waMessageId);
   const lead = await getOrCreateLead(orgId, conv.id, phoneNumber);
 
