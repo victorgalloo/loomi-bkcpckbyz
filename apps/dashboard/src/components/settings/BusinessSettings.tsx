@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Save, Loader2, Globe, Sparkles, CheckCircle2, AlertCircle, Package, HelpCircle } from 'lucide-react';
+import { Save, Loader2, Globe, Sparkles, CheckCircle2, AlertCircle, Package, HelpCircle, Upload, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +50,9 @@ export function BusinessSettings() {
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScrapeResult | null>(null);
   const [scanError, setScanError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadResult, setUploadResult] = useState<ScrapeResult | null>(null);
+  const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
     api.get<{ agent_config: AgentConfig }>('/api/settings').then((res) => {
@@ -91,6 +94,40 @@ export function BusinessSettings() {
       setScanning(false);
     }
   }, [form.website_url]);
+
+  const handleUpload = useCallback(async (file: File) => {
+    setUploading(true);
+    setUploadError('');
+    setUploadResult(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = (await (await import('@/lib/supabase')).supabase.auth.getSession()).data.session?.access_token;
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/onboarding/upload-document`, {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Error al procesar');
+      if (json.data) {
+        setUploadResult(json.data);
+        setForm((f) => ({
+          ...f,
+          business_name: json.data.business_name || f.business_name,
+          business_description: json.data.business_description || f.business_description,
+          industry: json.data.industry || f.industry,
+          target_audience: json.data.target_audience || f.target_audience,
+        }));
+        toast.success(`${json.data.products_services?.length || 0} productos extraídos de ${file.name}`);
+      }
+    } catch (err: any) {
+      setUploadError(err.message || 'Error al procesar el documento');
+      toast.error('Error al procesar documento');
+    } finally {
+      setUploading(false);
+    }
+  }, []);
 
   const handleSave = useCallback(async () => {
     setSaving(true);
@@ -230,6 +267,92 @@ export function BusinessSettings() {
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Document Upload */}
+      <div className="rounded-xl border-2 border-dashed border-blue-300/60 bg-gradient-to-br from-blue-50/40 to-white p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500">
+            <FileText className="h-4 w-4 text-white" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-wa-text-primary">Subir documento</h3>
+            <p className="text-xs text-wa-text-secondary">
+              Sube un catálogo, lista de precios o brochure (PDF, DOCX, TXT — máx 10MB)
+            </p>
+          </div>
+        </div>
+
+        <label
+          className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 transition-colors ${
+            uploading ? 'border-blue-300 bg-blue-50/50' : 'border-gray-200 hover:border-blue-400 hover:bg-blue-50/30'
+          }`}
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+              <p className="text-xs text-wa-text-secondary">Extrayendo datos con IA... esto puede tomar ~30 segundos</p>
+            </>
+          ) : (
+            <>
+              <Upload className="h-8 w-8 text-gray-400" />
+              <p className="text-sm font-medium text-wa-text-primary">Click para subir archivo</p>
+              <p className="text-xs text-wa-text-secondary">PDF, DOCX o TXT</p>
+            </>
+          )}
+          <input
+            type="file"
+            className="hidden"
+            accept=".pdf,.docx,.doc,.txt,.csv,.md"
+            disabled={uploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleUpload(file);
+              e.target.value = '';
+            }}
+          />
+        </label>
+
+        {uploadError && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+            <p className="text-xs text-red-600">{uploadError}</p>
+          </div>
+        )}
+
+        {uploadResult && (
+          <div className="mt-3 space-y-2">
+            <div className="flex items-center gap-2 rounded-lg bg-[#DCF8C6] px-3 py-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#075E54]" />
+              <p className="text-xs font-medium text-[#075E54]">
+                ¡Documento procesado! {uploadResult.products_services?.length || 0} productos y {uploadResult.faqs?.length || 0} FAQs extraídos
+              </p>
+            </div>
+
+            {uploadResult.products_services?.length > 0 && (
+              <div className="rounded-lg border border-wa-border bg-white p-3">
+                <p className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wide">Productos del documento</p>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {uploadResult.products_services.slice(0, 10).map((p, i) => (
+                    <div key={i} className="flex items-center justify-between text-xs">
+                      <span className="text-wa-text-primary truncate flex-1">{p.name}</span>
+                      {p.price && (
+                        <span className="ml-2 shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                          {p.price}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                  {uploadResult.products_services.length > 10 && (
+                    <p className="text-[10px] text-wa-text-secondary">
+                      +{uploadResult.products_services.length - 10} más...
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>

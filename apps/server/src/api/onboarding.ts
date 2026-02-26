@@ -5,6 +5,7 @@ import { logger } from '../logger.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
 import { parseWebsite } from '../services/website-parser.js';
+import { parseDocument } from '../services/document-parser.js';
 
 const anthropic = new Anthropic({
   apiKey: config.ANTHROPIC_API_KEY,
@@ -45,6 +46,72 @@ onboardingRoutes.post('/scrape-website', async (c) => {
   } catch (error: any) {
     logger.error({ error: error.message, url }, 'Website scrape failed');
     return c.json({ error: `No pude acceder al sitio: ${error.message}` }, 400);
+  }
+});
+
+// Upload document (PDF, DOCX, TXT) and extract business data
+onboardingRoutes.post('/upload-document', async (c) => {
+  const { orgId } = getAuth(c);
+
+  const body = await c.req.parseBody();
+  const file = body['file'];
+
+  if (!file || typeof file === 'string') {
+    return c.json({ error: 'Archivo requerido. Sube un PDF, DOCX o TXT.' }, 400);
+  }
+
+  const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+  if (file.size > MAX_SIZE) {
+    return c.json({ error: 'El archivo es muy grande. Máximo 10MB.' }, 400);
+  }
+
+  const filename = file.name || 'document';
+  const contentType = file.type || undefined;
+  const allowedTypes = [
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+    'text/plain',
+    'text/csv',
+    'text/markdown',
+  ];
+  const ext = filename.toLowerCase().split('.').pop() || '';
+  const allowedExts = ['pdf', 'docx', 'doc', 'txt', 'csv', 'md'];
+
+  if (contentType && !allowedTypes.includes(contentType) && !allowedExts.includes(ext)) {
+    return c.json({ error: `Formato no soportado. Usa PDF, DOCX o TXT.` }, 400);
+  }
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const data = await parseDocument(buffer, filename, contentType);
+
+    // Auto-save to agent config (merge, don't overwrite)
+    const updates: Record<string, unknown> = {};
+    if (data.business_name) updates.business_name = data.business_name;
+    if (data.business_description) updates.business_description = data.business_description;
+    if (data.industry) updates.industry = data.industry;
+    if (data.target_audience) updates.target_audience = data.target_audience;
+    if (data.tone) updates.tone = data.tone === 'mixed' ? 'casual' : data.tone;
+    if (data.language) updates.language = data.language;
+    if (data.products_services?.length) updates.products_services = data.products_services;
+    if (data.faqs?.length) updates.faqs = data.faqs;
+
+    if (Object.keys(updates).length > 0) {
+      await upsertAgentConfig(orgId, updates);
+    }
+
+    return c.json({
+      success: true,
+      data,
+      filename,
+      text_length: buffer.length,
+    });
+  } catch (error: any) {
+    logger.error({ error: error.message, filename }, 'Document parse failed');
+    return c.json({ error: error.message || 'Error al procesar el documento' }, 400);
   }
 });
 

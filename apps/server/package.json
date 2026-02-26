@@ -18,6 +18,8 @@
     "better-sqlite3": "^12.6.2",
     "dotenv": "^17.3.1",
     "hono": "^4",
+    "mammoth": "^1.11.0",
+    "pdf-parse": "^1.1.1",
     "pino": "^9",
     "pino-pretty": "^11",
     "qrcode": "^1",
