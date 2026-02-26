@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Save, Loader2, Globe, Sparkles, CheckCircle2, AlertCircle, Package, HelpCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -97,8 +98,9 @@ export function BusinessSettings() {
       await api.put('/api/settings', form);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+      toast.success('Cambios guardados');
     } catch {
-      // Handle error
+      toast.error('Error al guardar');
     } finally {
       setSaving(false);
     }

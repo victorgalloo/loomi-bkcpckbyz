@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { PhoneForwarded, Clock, CheckCircle2, UserRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { Header } from '@/components/shared/Header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +66,7 @@ export default function HandoffPage() {
   const handleAccept = async (handoff: Handoff) => {
     try {
       await api.post(`/api/handoffs/${handoff.id}/accept`);
+      toast.success('Handoff aceptado');
       router.push(`/inbox?conversation=${handoff.conversation_id}`);
     } catch {
       // Handle error
@@ -92,8 +94,17 @@ export default function HandoffPage() {
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-wa-green border-t-transparent" />
+          <div className="space-y-3">
+            {[1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 animate-pulse">
+                <div className="h-10 w-10 rounded-full bg-gray-200 shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-1/3 rounded bg-gray-200" />
+                  <div className="h-3 w-1/2 rounded bg-gray-200" />
+                </div>
+                <div className="h-8 w-20 rounded bg-gray-200" />
+              </div>
+            ))}
           </div>
         ) : handoffs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20">

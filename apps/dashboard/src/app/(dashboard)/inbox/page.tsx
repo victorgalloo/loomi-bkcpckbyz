@@ -8,9 +8,30 @@ import { ChatView } from '@/components/inbox/ChatView';
 import { LeadSidebar } from '@/components/inbox/LeadSidebar';
 import { useMessages } from '@/hooks/useMessages';
 
+function InboxSkeleton() {
+  return (
+    <div className="flex h-full">
+      <div className="w-full md:w-[380px] md:shrink-0 flex flex-col border-r border-gray-200">
+        <div className="h-14 border-b border-gray-200 bg-white px-4 flex items-center gap-2">
+          <div className="h-4 w-24 rounded bg-gray-200 animate-pulse" />
+        </div>
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 animate-pulse">
+            <div className="h-10 w-10 rounded-full bg-gray-200 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-2/3 rounded bg-gray-200" />
+              <div className="h-3 w-5/6 rounded bg-gray-200" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function InboxPage() {
   return (
-    <Suspense fallback={<div className="flex h-full items-center justify-center"><div className="animate-spin h-8 w-8 border-2 border-green-500 border-t-transparent rounded-full" /></div>}>
+    <Suspense fallback={<InboxSkeleton />}>
       <InboxContent />
     </Suspense>
   );

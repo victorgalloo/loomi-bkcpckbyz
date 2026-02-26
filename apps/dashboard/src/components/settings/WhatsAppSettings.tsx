@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Smartphone, CheckCircle2, XCircle, RefreshCw, Loader2, AlertTriangle, QrCode, RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
@@ -53,6 +54,7 @@ export function WhatsAppSettings() {
     setConnecting(true);
     try {
       await api.post('/api/whatsapp/connect');
+      toast.success('Conectando...');
     } catch {
       setConnecting(false);
     }

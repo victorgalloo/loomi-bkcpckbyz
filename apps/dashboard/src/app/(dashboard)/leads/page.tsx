@@ -53,8 +53,15 @@ export default function LeadsPage() {
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-wa-green border-t-transparent" />
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 animate-pulse">
+                <div className="h-4 w-1/4 rounded bg-gray-200" />
+                <div className="h-4 w-1/6 rounded bg-gray-200" />
+                <div className="h-4 w-1/5 rounded bg-gray-200" />
+                <div className="h-6 w-20 rounded-full bg-gray-200 ml-auto" />
+              </div>
+            ))}
           </div>
         ) : (
           <LeadTable

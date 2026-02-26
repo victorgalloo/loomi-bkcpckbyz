@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Save, Loader2, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Header } from '@/components/shared/Header';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { BusinessSettings } from '@/components/settings/BusinessSettings';
@@ -54,7 +55,10 @@ function ProductsSettings() {
       await api.put('/api/settings/agent', { products_services: products });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {} finally {
+      toast.success('Cambios guardados');
+    } catch {
+      toast.error('Error al guardar');
+    } finally {
       setSaving(false);
     }
   }, [products]);
@@ -137,7 +141,10 @@ function FAQSettings() {
       await api.put('/api/settings/agent', { faqs });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {} finally {
+      toast.success('Cambios guardados');
+    } catch {
+      toast.error('Error al guardar');
+    } finally {
       setSaving(false);
     }
   }, [faqs]);
