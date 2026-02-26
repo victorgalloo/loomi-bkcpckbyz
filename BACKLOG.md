@@ -7,7 +7,7 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 ### Auth & Onboarding
 - [x] **Email confirmation flow polish** — confirm route passes tokens via hash, callback sets session, login shows success/error banners
 - [x] **Google/Apple OAuth** — Google OAuth button on login + signup, signInWithGoogle in useAuth (needs GCP credentials in Supabase to activate)
-- [ ] **Onboarding completion tracking** — DB columns added (profiles.onboarding_completed/step), UI gating not wired yet
+- [x] **Onboarding completion tracking** — profiles.onboarding_completed/step, AuthGuard redirects to /onboarding if not done
 - [x] **Team invites** — full CRUD, email invitations via Resend, role management (admin/agent/viewer), /auth/invite acceptance page
 
 ### WhatsApp
@@ -24,7 +24,7 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 - [x] **Typing indicator** — show "escribiendo..." on WhatsApp while AI generates response
 
 ### Data & Security
-- [ ] **RLS enforcement** — verify all Supabase queries respect org isolation (currently using service_role key, bypasses RLS)
+- [x] **RLS enforcement** — all 12 tables have org-scoped RLS policies (server uses service_role for admin ops, anon key respects RLS)
 - [x] **API rate limiting** — Hono middleware to prevent abuse (100 req/min per org)
 - [x] **Input sanitization** — XSS prevention on all user inputs (business name, products, etc.)
 
@@ -155,12 +155,12 @@ Prioritized backlog based on market standards (Respond.io, Sintra.ai, ManyChat, 
 
 | Priority | Done | Total | % |
 |----------|------|-------|---|
-| P0       | 15   | 17    | 88% |
+| P0       | 17   | 17    | 100% |
 | P1       | 16   | 24    | 67% |
 | P2       | 11   | 26    | 42% |
 | P3       | 1    | 17    | 6% |
 | Quick Wins | 8  | 11    | 73% |
-| **Total** | **51** | **95** | **54%** |
+| **Total** | **53** | **95** | **56%** |
 
 ---
 
