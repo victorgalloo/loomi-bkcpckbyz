@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, Download } from 'lucide-react';
+import Link from 'next/link';
+import { Search, Download, LayoutGrid, Table2 } from 'lucide-react';
 import { Header } from '@/components/shared/Header';
 import { LeadTable } from '@/components/leads/LeadTable';
 import { useLeads } from '@/hooks/useLeads';
@@ -35,7 +36,16 @@ export default function LeadsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <Header title="Leads" />
+      <Header title="Leads">
+        <div className="flex items-center gap-1 rounded-lg border border-wa-border bg-white p-0.5">
+          <span className="flex h-7 items-center gap-1 rounded-md bg-[#25D366]/10 px-2 text-xs font-medium text-[#25D366]">
+            <Table2 className="h-3.5 w-3.5" /> Tabla
+          </span>
+          <Link href="/leads/pipeline" className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-wa-text-secondary hover:bg-wa-hover">
+            <LayoutGrid className="h-3.5 w-3.5" /> Pipeline
+          </Link>
+        </div>
+      </Header>
 
       {/* Filters — below header on mobile */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 px-4 md:px-6 py-3 border-b border-wa-border bg-white">
