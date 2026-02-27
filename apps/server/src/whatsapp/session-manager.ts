@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import dns from 'node:dns';
 import { config } from '../config.js';
 import * as db from '../db/queries.js';
+import { getSupabase } from '../db/client.js';
 import { qrManager } from './qr-manager.js';
 import { handleIncomingMessage } from './message-handler.js';
 import { logger } from '../logger.js';
@@ -63,24 +64,11 @@ export const sessionManager = {
     logger.info({ orgId }, 'Starting WhatsApp connection...');
 
     const authDir = getAuthDir(orgId);
-    
-    // Clear stale auth on fresh connect attempts (no creds.me means not paired)
-    const credsPath = path.join(authDir, 'creds.json');
-    if (fs.existsSync(credsPath)) {
-      try {
-        const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
-        if (!creds.me) {
-          logger.info({ orgId }, 'Clearing stale unpaired auth state');
-          fs.rmSync(authDir, { recursive: true, force: true });
-        }
-      } catch {
-        fs.rmSync(authDir, { recursive: true, force: true });
-      }
-    }
-    
     fs.mkdirSync(authDir, { recursive: true });
 
-    const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    // Use Supabase-backed auth state (survives Railway deploys)
+    const { useSupabaseAuthState } = await import('./supabase-auth-state.js');
+    const { state, saveCreds } = await useSupabaseAuthState(orgId);
 
     // Fetch real WA Web version (like OpenClaw does)
     const { version } = await fetchLatestBaileysVersion();
@@ -155,6 +143,8 @@ export const sessionManager = {
           }
         } else {
           await db.upsertWhatsAppSession(orgId, { status: 'disconnected', qr_code: null, phone_number: null });
+          // Clear auth state from DB + filesystem on logout
+          await getSupabase().from('whatsapp_sessions').update({ auth_creds: null, auth_keys: {} }).eq('organization_id', orgId);
           reconnectAttempts.delete(orgId);
           try { fs.rmSync(authDir, { recursive: true, force: true }); } catch {}
         }
