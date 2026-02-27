@@ -15,6 +15,33 @@ import { qrManager } from './qr-manager.js';
 import { handleIncomingMessage } from './message-handler.js';
 import { logger } from '../logger.js';
 
+async function transcribeAudio(buffer: Buffer): Promise<string | null> {
+  const GROQ_KEY = process.env.GROQ_API_KEY;
+  if (!GROQ_KEY) {
+    logger.warn('GROQ_API_KEY not set, skipping audio transcription');
+    return null;
+  }
+  
+  const formData = new FormData();
+  formData.append('file', new Blob([new Uint8Array(buffer)], { type: 'audio/ogg' }), 'audio.ogg');
+  formData.append('model', 'whisper-large-v3');
+  formData.append('language', 'es');
+
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${GROQ_KEY}` },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    logger.warn({ status: res.status }, 'Whisper transcription failed');
+    return null;
+  }
+
+  const data = await res.json() as { text?: string };
+  return data.text || null;
+}
+
 // Force IPv4 — IPv6 is broken on this machine
 dns.setDefaultResultOrder('ipv4first');
 
@@ -156,7 +183,17 @@ export const sessionManager = {
         let text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text ?? null;
         if (!text) {
           if (msg.message?.imageMessage) text = '[El cliente envió una imagen]';
-          else if (msg.message?.audioMessage) text = '[El cliente envió un audio]';
+          else if (msg.message?.audioMessage) {
+            try {
+              const { downloadMediaMessage } = await import('baileys');
+              const buffer = await downloadMediaMessage(msg, 'buffer', {}) as Buffer;
+              const transcription = await transcribeAudio(buffer);
+              text = transcription || '[El cliente envió un audio (no se pudo transcribir)]';
+            } catch (e) {
+              logger.warn({ error: e }, 'Failed to transcribe audio');
+              text = '[El cliente envió un audio]';
+            }
+          }
           else if (msg.message?.videoMessage) text = '[El cliente envió un video]';
           else if (msg.message?.documentMessage) text = `[El cliente envió un documento: ${msg.message.documentMessage.fileName || 'archivo'}]`;
           else if (msg.message?.stickerMessage) text = '[Sticker]';

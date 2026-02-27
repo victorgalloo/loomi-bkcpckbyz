@@ -13,17 +13,19 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const check = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        // Check onboarding status
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('onboarding_completed')
-          .eq('id', session.user.id)
-          .single();
+        // Check onboarding status (skip if already on onboarding page)
+        if (!window.location.pathname.startsWith('/onboarding')) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('onboarding_completed')
+            .eq('id', session.user.id)
+            .single();
 
-        if (!profile?.onboarding_completed && !window.location.pathname.startsWith('/onboarding')) {
-          router.replace('/onboarding');
-          setLoading(false);
-          return;
+          if (profile && profile.onboarding_completed === false) {
+            router.replace('/onboarding');
+            setLoading(false);
+            return;
+          }
         }
         setAuthenticated(true);
       } else {
