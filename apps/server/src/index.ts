@@ -19,12 +19,12 @@ async function reconnectActiveSessions(): Promise<void> {
   try {
     const { data, error } = await getSupabase()
       .from('whatsapp_sessions')
-      .select('org_id')
+      .select('organization_id')
       .in('status', ['connected', 'connecting']);
     if (error) { logger.warn({ error }, 'Failed to fetch whatsapp_sessions for reconnect'); return; }
     for (const row of data ?? []) {
-      logger.info({ orgId: row.org_id }, 'Auto-reconnecting WhatsApp session');
-      sessionManager.connect(row.org_id).catch((err) => logger.warn({ err, orgId: row.org_id }, 'Auto-reconnect failed'));
+      logger.info({ orgId: row.organization_id }, 'Auto-reconnecting WhatsApp session');
+      sessionManager.connect(row.organization_id).catch((err) => logger.warn({ err, orgId: row.organization_id }, 'Auto-reconnect failed'));
     }
   } catch (err) {
     logger.warn({ err }, 'reconnectActiveSessions error');
