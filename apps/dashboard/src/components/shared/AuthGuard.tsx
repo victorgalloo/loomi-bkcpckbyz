@@ -1,38 +1,73 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
+/**
+ * AuthGuard — protects dashboard routes.
+ * 
+ * Flow:
+ * 1. Check Supabase session → no session = redirect to /login
+ * 2. Check profile.onboarding_completed:
+ *    - null (no profile yet) → let through (middleware will create it on first API call)
+ *    - false → redirect to /onboarding (new user who hasn't finished setup)
+ *    - true → let through
+ * 3. If profile query fails (RLS, network, etc) → let through (fail open, don't trap users)
+ * 4. Never redirect if already on /onboarding
+ */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
+    let cancelled = false;
+
     const check = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        // Check onboarding status (skip if already on onboarding page)
-        if (!window.location.pathname.startsWith('/onboarding')) {
-          const { data: profile } = await supabase
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+
+        if (!session) {
+          if (!cancelled) router.replace('/login');
+          if (!cancelled) setLoading(false);
+          return;
+        }
+
+        // Skip onboarding check if we're already on the onboarding page
+        if (pathname === '/onboarding') {
+          if (!cancelled) { setAuthenticated(true); setLoading(false); }
+          return;
+        }
+
+        // Check onboarding status — fail open (don't trap users on errors)
+        try {
+          const { data: profile, error } = await supabase
             .from('profiles')
             .select('onboarding_completed')
             .eq('id', session.user.id)
             .single();
 
-          if (profile && profile.onboarding_completed === false) {
-            router.replace('/onboarding');
-            setLoading(false);
+          // Only redirect if we have a definitive "not completed" answer
+          // - profile exists AND onboarding_completed is explicitly false
+          // - if profile is null (not created yet), no error → first visit, let middleware handle it
+          // - if there's an error (RLS, network) → fail open, let them through
+          if (!error && profile && profile.onboarding_completed === false) {
+            if (!cancelled) { router.replace('/onboarding'); setLoading(false); }
             return;
           }
+        } catch {
+          // Fail open — don't trap users if the check itself errors
         }
-        setAuthenticated(true);
-      } else {
-        router.replace('/login');
+
+        if (!cancelled) { setAuthenticated(true); setLoading(false); }
+      } catch {
+        // Session check failed — redirect to login
+        if (!cancelled) { router.replace('/login'); setLoading(false); }
       }
-      setLoading(false);
     };
+
     check();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -44,8 +79,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
     });
 
-    return () => subscription.unsubscribe();
-  }, [router]);
+    return () => { cancelled = true; subscription.unsubscribe(); };
+  }, [router, pathname]);
 
   if (loading) {
     return (

@@ -41,53 +41,66 @@ export async function authMiddleware(c: Context, next: Next) {
   if (profile?.organization_id) {
     orgId = profile.organization_id;
   } else {
-    // First login — create org + profile
-    const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
-    const orgName = `${fullName}'s Business`;
-    const slug = `org-${user.id.slice(0, 8)}`;
+    // Profile doesn't exist yet — the DB trigger (handle_new_user) should have created it
+    // on auth.users INSERT. Retry the lookup in case of race condition.
+    // If still missing, create manually as fallback.
+    await new Promise(r => setTimeout(r, 500)); // Brief wait for trigger
 
-    const { data: org, error: orgErr } = await sb()
-      .from('organizations')
-      .insert({ name: orgName, slug })
-      .select()
+    const { data: retryProfile } = await sb()
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', user.id)
       .single();
 
-    if (orgErr) {
-      // Might already exist (race condition) — try to find it
-      const { data: existing } = await sb()
-        .from('profiles')
-        .select('organization_id')
-        .eq('id', user.id)
-        .single();
-      if (existing?.organization_id) {
-        orgId = existing.organization_id;
-      } else {
-        logger.error({ error: orgErr }, 'Failed to create org');
-        return c.json({ error: 'Error creando organización' }, 500);
-      }
+    if (retryProfile?.organization_id) {
+      orgId = retryProfile.organization_id;
     } else {
-      orgId = org.id;
+      // Fallback: create org + profile manually (trigger might have failed)
+      const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
+      const orgName = `${fullName}'s Business`;
+      const slug = `org-${user.id.slice(0, 8)}`;
 
-      // Create profile
-      await sb()
-        .from('profiles')
-        .upsert({
-          id: user.id,
-          organization_id: orgId,
-          full_name: fullName,
-          role: 'admin',
-        });
+      const { data: org, error: orgErr } = await sb()
+        .from('organizations')
+        .insert({ name: orgName, slug })
+        .select()
+        .single();
 
-      // Create default agent config
-      await sb()
-        .from('agent_configs')
-        .insert({
-          organization_id: orgId,
-          business_name: orgName,
-          language: 'es-MX',
-        });
+      if (orgErr) {
+        const { data: existing } = await sb()
+          .from('profiles')
+          .select('organization_id')
+          .eq('id', user.id)
+          .single();
+        if (existing?.organization_id) {
+          orgId = existing.organization_id;
+        } else {
+          logger.error({ error: orgErr }, 'Failed to create org');
+          return c.json({ error: 'Error creando organización' }, 500);
+        }
+      } else {
+        orgId = org.id;
 
-      logger.info({ userId: user.id, orgId, email: user.email }, 'New user onboarded');
+        await sb()
+          .from('profiles')
+          .upsert({
+            id: user.id,
+            organization_id: orgId,
+            full_name: fullName,
+            role: 'admin',
+            onboarding_completed: false,
+          });
+
+        await sb()
+          .from('agent_configs')
+          .insert({
+            organization_id: orgId,
+            business_name: orgName,
+            language: 'es-MX',
+          });
+
+        logger.info({ userId: user.id, orgId, email: user.email }, 'New user onboarded (fallback)');
+      }
     }
   }
 

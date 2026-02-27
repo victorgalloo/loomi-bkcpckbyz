@@ -160,10 +160,11 @@ export default function OnboardingPage() {
     setLoading(true);
     try {
       await api.post('/api/onboarding/save', config);
-      router.push('/inbox');
+      // Server marks onboarding_completed=true in DB
+      // Use replace so AuthGuard doesn't redirect back
+      router.replace('/inbox');
     } catch {
       alert('Error al guardar');
-    } finally {
       setLoading(false);
     }
   };
