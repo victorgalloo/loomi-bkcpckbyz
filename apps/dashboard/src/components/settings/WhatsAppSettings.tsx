@@ -79,7 +79,7 @@ export function WhatsAppSettings() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-wa-green" />
+        <Loader2 className="h-6 w-6 animate-spin text-accent-green" />
       </div>
     );
   }
@@ -91,31 +91,31 @@ export function WhatsAppSettings() {
   return (
     <div className="space-y-6">
       {/* Status card */}
-      <div className="rounded-lg border border-wa-border p-4">
+      <div className="rounded-lg border border-border p-4">
         <div className="flex items-center gap-4">
           <div className={`flex h-12 w-12 items-center justify-center rounded-full ${
-            isConnected ? 'bg-[#DCF8C6]' : isConnecting ? 'bg-yellow-50' : 'bg-gray-100'
+            isConnected ? 'bg-foreground' : isConnecting ? 'bg-warning-muted' : 'bg-surface'
           }`}>
             <Smartphone className={`h-6 w-6 ${
-              isConnected ? 'text-[#25D366]' : isConnecting ? 'text-yellow-600' : 'text-gray-400'
+              isConnected ? 'text-accent-green' : isConnecting ? 'text-yellow-600' : 'text-muted'
             }`} />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-wa-text-primary">WhatsApp</h3>
+              <h3 className="font-medium text-foreground">WhatsApp</h3>
               {isConnected && <Badge variant="success">Conectado</Badge>}
               {isConnecting && (
-                <Badge variant="outline" className="border-yellow-300 text-yellow-700 bg-yellow-50">
+                <Badge variant="outline" className="border-yellow-300 text-warning bg-warning-muted">
                   <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                   {hasQR ? 'Esperando escaneo' : 'Conectando...'}
                 </Badge>
               )}
               {!isConnected && !isConnecting && (
-                <Badge variant="destructive">Desconectado</Badge>
+                <Badge variant="error">Desconectado</Badge>
               )}
             </div>
             {status.phone_number && (
-              <p className="text-sm text-wa-text-secondary mt-0.5">{status.phone_number}</p>
+              <p className="text-sm text-muted mt-0.5">{status.phone_number}</p>
             )}
           </div>
           <div>
@@ -133,7 +133,7 @@ export function WhatsAppSettings() {
               ) : null}
               {(isConnected || isConnecting || status.status === 'error') && (
                 <Button variant="ghost" size="sm" onClick={handleReset} title="Resetear sesión">
-                  <RotateCcw className="h-4 w-4 text-red-500" />
+                  <RotateCcw className="h-4 w-4 text-error" />
                 </Button>
               )}
             </div>
@@ -143,11 +143,11 @@ export function WhatsAppSettings() {
 
       {/* QR Code */}
       {isConnecting && (
-        <div className="rounded-lg border border-wa-border p-6">
+        <div className="rounded-lg border border-border p-6">
           <div className="flex flex-col items-center gap-4">
             {hasQR ? (
               <>
-                <div className="rounded-2xl border-2 border-[#25D366] bg-white p-4 shadow-lg">
+                <div className="rounded-2xl border-2 border-accent-green bg-background p-4 shadow-lg">
                   <img
                     src={status.qr_code!.startsWith('data:') ? status.qr_code! : `data:image/png;base64,${status.qr_code}`}
                     alt="QR Code"
@@ -155,21 +155,21 @@ export function WhatsAppSettings() {
                   />
                 </div>
                 <div className="text-center">
-                  <h3 className="font-semibold text-wa-text-primary">Escanea el código QR</h3>
-                  <p className="mt-1 text-sm text-wa-text-secondary max-w-xs">
+                  <h3 className="font-semibold text-foreground">Escanea el código QR</h3>
+                  <p className="mt-1 text-sm text-muted max-w-xs">
                     Abre WhatsApp en tu celular → <strong>Dispositivos vinculados</strong> → <strong>Vincular dispositivo</strong>
                   </p>
                 </div>
               </>
             ) : (
               <>
-                <div className="flex h-56 w-56 items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50">
+                <div className="flex h-56 w-56 items-center justify-center rounded-2xl border-2 border-dashed border-border bg-surface">
                   <div className="text-center">
-                    <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#25D366]" />
-                    <p className="mt-2 text-xs text-wa-text-secondary">Generando QR...</p>
+                    <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent-green" />
+                    <p className="mt-2 text-xs text-muted">Generando QR...</p>
                   </div>
                 </div>
-                <p className="text-sm text-wa-text-secondary">Conectando con WhatsApp...</p>
+                <p className="text-sm text-muted">Conectando con WhatsApp...</p>
               </>
             )}
           </div>
@@ -178,12 +178,12 @@ export function WhatsAppSettings() {
 
       {/* Connected info */}
       {isConnected && (
-        <div className="rounded-lg border border-[#DCF8C6] bg-[#DCF8C6]/20 p-4">
+        <div className="rounded-lg border border-foreground bg-foreground/20 p-4">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 text-[#25D366]" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 text-accent-green" />
             <div>
-              <p className="text-sm font-medium text-wa-text-primary">Tu WhatsApp está activo</p>
-              <p className="mt-0.5 text-xs text-wa-text-secondary">
+              <p className="text-sm font-medium text-foreground">Tu WhatsApp está activo</p>
+              <p className="mt-0.5 text-xs text-muted">
                 Los mensajes entrantes serán procesados por Loomi automáticamente.
                 Puedes tomar control de cualquier conversación desde el inbox.
               </p>
@@ -194,12 +194,12 @@ export function WhatsAppSettings() {
 
       {/* Error state */}
       {status.status === 'error' && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+        <div className="rounded-lg border border-error/20 bg-error-muted p-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 text-red-500" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 text-error" />
             <div>
               <p className="text-sm font-medium text-red-800">Error de conexión</p>
-              <p className="mt-0.5 text-xs text-red-600">
+              <p className="mt-0.5 text-xs text-error">
                 No se pudo conectar con WhatsApp. Intenta de nuevo.
               </p>
               <Button size="sm" variant="outline" className="mt-2" onClick={handleConnect}>
@@ -212,19 +212,19 @@ export function WhatsAppSettings() {
 
       {/* How it works */}
       {!isConnected && !isConnecting && (
-        <div className="rounded-lg border border-wa-border bg-gray-50 p-4">
-          <h4 className="text-sm font-medium text-wa-text-primary mb-2">¿Cómo funciona?</h4>
-          <ol className="space-y-2 text-xs text-wa-text-secondary">
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <h4 className="text-sm font-medium text-foreground mb-2">¿Cómo funciona?</h4>
+          <ol className="space-y-2 text-xs text-muted">
             <li className="flex items-start gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-[10px] font-bold text-white">1</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-green text-[10px] font-bold text-background">1</span>
               Da click en "Conectar" para generar un código QR
             </li>
             <li className="flex items-start gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-[10px] font-bold text-white">2</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-green text-[10px] font-bold text-background">2</span>
               Abre WhatsApp → Dispositivos vinculados → Vincular dispositivo
             </li>
             <li className="flex items-start gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-[10px] font-bold text-white">3</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-green text-[10px] font-bold text-background">3</span>
               Escanea el QR y listo — Loomi empezará a responder automáticamente
             </li>
           </ol>

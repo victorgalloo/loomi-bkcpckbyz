@@ -84,13 +84,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#F0F2F5]">
+      <div className="flex h-screen items-center justify-center bg-surface">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366]">
-            <span className="text-xl font-bold text-white">L</span>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-green">
+            <span className="text-xl font-bold text-background">L</span>
           </div>
           <div className="h-1 w-24 overflow-hidden rounded-full bg-[#E0E0E0]">
-            <div className="h-full w-1/2 animate-[shimmer_1s_ease-in-out_infinite] rounded-full bg-[#25D366]" />
+            <div className="h-full w-1/2 animate-[shimmer_1s_ease-in-out_infinite] rounded-full bg-accent-green" />
           </div>
         </div>
       </div>

@@ -20,11 +20,11 @@ interface Appointment {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  pending: { label: 'Pendiente', color: 'text-yellow-700', bg: 'bg-yellow-100' },
-  confirmed: { label: 'Confirmada', color: 'text-green-700', bg: 'bg-green-100' },
-  cancelled: { label: 'Cancelada', color: 'text-red-700', bg: 'bg-red-100' },
-  completed: { label: 'Completada', color: 'text-blue-700', bg: 'bg-blue-100' },
-  no_show: { label: 'No asistió', color: 'text-gray-700', bg: 'bg-gray-100' },
+  pending: { label: 'Pendiente', color: 'text-warning', bg: 'bg-yellow-100' },
+  confirmed: { label: 'Confirmada', color: 'text-green-700', bg: 'bg-success-muted' },
+  cancelled: { label: 'Cancelada', color: 'text-error', bg: 'bg-error-muted' },
+  completed: { label: 'Completada', color: 'text-info', bg: 'bg-info-muted' },
+  no_show: { label: 'No asistió', color: 'text-foreground', bg: 'bg-surface' },
 };
 
 function getWeekDates(offset: number): Date[] {
@@ -79,25 +79,25 @@ export default function CalendarPage() {
     <div className="flex h-full flex-col">
       <Header title="Calendario">
         <div className="flex items-center gap-2">
-          <button onClick={() => setView('list')} className={`rounded-md px-2 py-1 text-xs font-medium ${view === 'list' ? 'bg-[#25D366]/10 text-[#25D366]' : 'text-wa-text-secondary hover:bg-wa-hover'}`}>Lista</button>
-          <button onClick={() => setView('week')} className={`rounded-md px-2 py-1 text-xs font-medium ${view === 'week' ? 'bg-[#25D366]/10 text-[#25D366]' : 'text-wa-text-secondary hover:bg-wa-hover'}`}>Semana</button>
+          <button onClick={() => setView('list')} className={`rounded-md px-2 py-1 text-xs font-medium ${view === 'list' ? 'bg-accent-green/10 text-accent-green' : 'text-muted hover:bg-surface'}`}>Lista</button>
+          <button onClick={() => setView('week')} className={`rounded-md px-2 py-1 text-xs font-medium ${view === 'week' ? 'bg-accent-green/10 text-accent-green' : 'text-muted hover:bg-surface'}`}>Semana</button>
         </div>
       </Header>
 
       <div className="flex-1 overflow-y-auto">
         {/* Week nav */}
-        <div className="flex items-center justify-between border-b border-wa-border bg-white px-4 py-2">
-          <button onClick={() => setWeekOffset(w => w - 1)} className="rounded-full p-1 hover:bg-wa-hover">
-            <ChevronLeft className="h-5 w-5 text-wa-text-secondary" />
+        <div className="flex items-center justify-between border-b border-border bg-background px-4 py-2">
+          <button onClick={() => setWeekOffset(w => w - 1)} className="rounded-full p-1 hover:bg-surface">
+            <ChevronLeft className="h-5 w-5 text-muted" />
           </button>
           <div className="text-center">
-            <p className="text-sm font-semibold text-wa-text-primary">{weekLabel}</p>
+            <p className="text-sm font-semibold text-foreground">{weekLabel}</p>
             {weekOffset !== 0 && (
-              <button onClick={() => setWeekOffset(0)} className="text-[10px] text-[#25D366] hover:underline">Hoy</button>
+              <button onClick={() => setWeekOffset(0)} className="text-[10px] text-accent-green hover:underline">Hoy</button>
             )}
           </div>
-          <button onClick={() => setWeekOffset(w => w + 1)} className="rounded-full p-1 hover:bg-wa-hover">
-            <ChevronRight className="h-5 w-5 text-wa-text-secondary" />
+          <button onClick={() => setWeekOffset(w => w + 1)} className="rounded-full p-1 hover:bg-surface">
+            <ChevronRight className="h-5 w-5 text-muted" />
           </button>
         </div>
 
@@ -105,21 +105,21 @@ export default function CalendarPage() {
           <div className="p-4 space-y-6">
             {loading ? (
               <div className="space-y-3">
-                {[1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-gray-100" />)}
+                {[1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-surface" />)}
               </div>
             ) : appointments.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366]/10 mb-4">
-                  <Calendar className="h-8 w-8 text-[#25D366]" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10 mb-4">
+                  <Calendar className="h-8 w-8 text-accent-green" />
                 </div>
-                <p className="text-[15px] font-semibold text-wa-text-primary mb-1">Sin citas esta semana</p>
-                <p className="text-sm text-wa-text-secondary">Las citas agendadas por el bot aparecerán aquí</p>
+                <p className="text-[15px] font-semibold text-foreground mb-1">Sin citas esta semana</p>
+                <p className="text-sm text-muted">Las citas agendadas por el bot aparecerán aquí</p>
               </div>
             ) : (
               <>
                 {upcoming.length > 0 && (
                   <div>
-                    <h3 className="mb-3 text-xs font-semibold text-wa-text-secondary uppercase tracking-wider">Próximas</h3>
+                    <h3 className="mb-3 text-xs font-semibold text-muted uppercase tracking-wider">Próximas</h3>
                     <div className="space-y-2">
                       {upcoming.map(appt => <AppointmentCard key={appt.id} appt={appt} onStatusChange={updateStatus} />)}
                     </div>
@@ -127,7 +127,7 @@ export default function CalendarPage() {
                 )}
                 {past.length > 0 && (
                   <div>
-                    <h3 className="mb-3 text-xs font-semibold text-wa-text-secondary uppercase tracking-wider">Pasadas</h3>
+                    <h3 className="mb-3 text-xs font-semibold text-muted uppercase tracking-wider">Pasadas</h3>
                     <div className="space-y-2">
                       {past.map(appt => <AppointmentCard key={appt.id} appt={appt} onStatusChange={updateStatus} />)}
                     </div>
@@ -141,31 +141,31 @@ export default function CalendarPage() {
           <div className="overflow-x-auto">
             <div className="min-w-[700px]">
               {/* Day headers */}
-              <div className="grid grid-cols-8 border-b border-wa-border bg-white">
+              <div className="grid grid-cols-8 border-b border-border bg-background">
                 <div className="p-2" />
                 {weekDates.map((d, i) => {
                   const isToday = d.toDateString() === new Date().toDateString();
                   return (
-                    <div key={i} className={`p-2 text-center ${isToday ? 'bg-[#25D366]/5' : ''}`}>
-                      <p className="text-[10px] text-wa-text-secondary">{d.toLocaleDateString('es-MX', { weekday: 'short' })}</p>
-                      <p className={`text-sm font-semibold ${isToday ? 'text-[#25D366]' : 'text-wa-text-primary'}`}>{d.getDate()}</p>
+                    <div key={i} className={`p-2 text-center ${isToday ? 'bg-accent-green/5' : ''}`}>
+                      <p className="text-[10px] text-muted">{d.toLocaleDateString('es-MX', { weekday: 'short' })}</p>
+                      <p className={`text-sm font-semibold ${isToday ? 'text-accent-green' : 'text-foreground'}`}>{d.getDate()}</p>
                     </div>
                   );
                 })}
               </div>
               {/* Time grid */}
               {HOURS.map(hour => (
-                <div key={hour} className="grid grid-cols-8 border-b border-wa-border/50">
-                  <div className="p-1 text-right pr-2 text-[10px] text-wa-text-secondary">{hour}:00</div>
+                <div key={hour} className="grid grid-cols-8 border-b border-border/50">
+                  <div className="p-1 text-right pr-2 text-[10px] text-muted">{hour}:00</div>
                   {weekDates.map((d, i) => {
                     const dayAppts = appointments.filter(a => {
                       const ad = new Date(a.scheduled_at);
                       return ad.getDate() === d.getDate() && ad.getMonth() === d.getMonth() && ad.getHours() === hour;
                     });
                     return (
-                      <div key={i} className="min-h-[40px] border-l border-wa-border/30 p-0.5">
+                      <div key={i} className="min-h-[40px] border-l border-border/30 p-0.5">
                         {dayAppts.map(a => (
-                          <div key={a.id} className="rounded bg-[#25D366]/20 px-1 py-0.5 text-[10px] text-[#075E54] truncate">
+                          <div key={a.id} className="rounded bg-accent-green/20 px-1 py-0.5 text-[10px] text-surface-2 truncate">
                             {a.customer_name || a.customer_phone.slice(-4)}
                           </div>
                         ))}
@@ -189,41 +189,41 @@ function AppointmentCard({ appt, onStatusChange }: { appt: Appointment; onStatus
   const isActive = ['pending', 'confirmed'].includes(appt.status);
 
   return (
-    <div className="rounded-xl border border-wa-border bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${config.bg} ${config.color}`}>
               {config.label}
             </span>
-            <span className="text-xs text-wa-text-secondary">
+            <span className="text-xs text-muted">
               {appt.duration_min} min
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Calendar className="h-3.5 w-3.5 text-[#25D366]" />
-            <span className="text-sm font-medium text-wa-text-primary">
+            <Calendar className="h-3.5 w-3.5 text-accent-green" />
+            <span className="text-sm font-medium text-foreground">
               {date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <Clock className="h-3.5 w-3.5 text-wa-text-secondary" />
-            <span className="text-sm text-wa-text-secondary">
+            <Clock className="h-3.5 w-3.5 text-muted" />
+            <span className="text-sm text-muted">
               {date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
           <div className="flex items-center gap-4 mt-1.5">
             {appt.customer_name && (
-              <div className="flex items-center gap-1 text-xs text-wa-text-secondary">
+              <div className="flex items-center gap-1 text-xs text-muted">
                 <User className="h-3 w-3" /> {appt.customer_name}
               </div>
             )}
-            <div className="flex items-center gap-1 text-xs text-wa-text-secondary">
+            <div className="flex items-center gap-1 text-xs text-muted">
               <Phone className="h-3 w-3" /> {appt.customer_phone}
             </div>
           </div>
           {appt.notes && (
-            <p className="mt-1.5 text-xs text-wa-text-secondary line-clamp-1">{appt.notes}</p>
+            <p className="mt-1.5 text-xs text-muted line-clamp-1">{appt.notes}</p>
           )}
         </div>
 
@@ -232,7 +232,7 @@ function AppointmentCard({ appt, onStatusChange }: { appt: Appointment; onStatus
           <div className="flex gap-1 ml-2">
             <button
               onClick={() => onStatusChange(appt.id, 'completed')}
-              className="rounded-lg bg-green-50 p-1.5 text-green-600 hover:bg-green-100"
+              className="rounded-lg bg-success-muted p-1.5 text-green-600 hover:bg-success-muted"
               title="Completada"
             >
               <Check className="h-4 w-4" />
@@ -240,7 +240,7 @@ function AppointmentCard({ appt, onStatusChange }: { appt: Appointment; onStatus
             {isPast && (
               <button
                 onClick={() => onStatusChange(appt.id, 'no_show')}
-                className="rounded-lg bg-gray-50 p-1.5 text-gray-500 hover:bg-gray-100"
+                className="rounded-lg bg-surface p-1.5 text-muted hover:bg-surface"
                 title="No asistió"
               >
                 <RotateCcw className="h-4 w-4" />
@@ -248,7 +248,7 @@ function AppointmentCard({ appt, onStatusChange }: { appt: Appointment; onStatus
             )}
             <button
               onClick={() => onStatusChange(appt.id, 'cancelled')}
-              className="rounded-lg bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
+              className="rounded-lg bg-error-muted p-1.5 text-error hover:bg-error-muted"
               title="Cancelar"
             >
               <X className="h-4 w-4" />

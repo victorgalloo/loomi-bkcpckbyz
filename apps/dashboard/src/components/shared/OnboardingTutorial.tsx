@@ -162,7 +162,7 @@ function Spotlight({ selector }: { selector: string }) {
 
   return (
     <div
-      className="absolute z-[9998] rounded-xl ring-4 ring-[#25D366] ring-offset-2 transition-all duration-500 pointer-events-none"
+      className="absolute z-[9998] rounded-xl ring-4 ring-accent-green ring-offset-2 transition-all duration-500 pointer-events-none"
       style={{
         top: rect.top - 4,
         left: rect.left - 4,
@@ -233,24 +233,24 @@ function TooltipCard({
         ${step.position === 'bottom' ? 'bottom-20 md:bottom-8 left-1/2 -translate-x-1/2' : ''}
       `}
     >
-      <div className="rounded-2xl bg-white shadow-2xl border border-wa-border overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="rounded-2xl bg-background shadow-2xl border border-border overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#075E54] to-[#128C7E] px-5 py-4">
+        <div className="bg-gradient-to-r from-surface-2 to-surface-2 px-5 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
-                <Icon className="h-5 w-5 text-white" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-background/20">
+                <Icon className="h-5 w-5 text-background" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">{step.title}</h3>
-                <p className="text-xs text-white/70">
+                <h3 className="text-sm font-bold text-background">{step.title}</h3>
+                <p className="text-xs text-background/70">
                   {currentIndex + 1} de {totalSteps}
                 </p>
               </div>
             </div>
             <button
               onClick={onSkip}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white/60 hover:bg-white/20 hover:text-white transition-colors"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-background/60 hover:bg-background/20 hover:text-background transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
@@ -259,14 +259,14 @@ function TooltipCard({
 
         {/* Body */}
         <div className="px-5 py-4">
-          <p className="text-sm text-wa-text-secondary leading-relaxed">{step.description}</p>
+          <p className="text-sm text-muted leading-relaxed">{step.description}</p>
         </div>
 
         {/* Progress bar */}
         <div className="px-5">
-          <div className="h-1 w-full rounded-full bg-[#F0F2F5] overflow-hidden">
+          <div className="h-1 w-full rounded-full bg-surface overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#25D366] transition-all duration-500"
+              className="h-full rounded-full bg-accent-green transition-all duration-500"
               style={{ width: `${((currentIndex + 1) / totalSteps) * 100}%` }}
             />
           </div>
@@ -278,7 +278,7 @@ function TooltipCard({
             {!isFirst && (
               <button
                 onClick={onPrev}
-                className="flex items-center gap-1 text-sm text-wa-text-secondary hover:text-wa-text-primary transition-colors"
+                className="flex items-center gap-1 text-sm text-muted hover:text-foreground transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Anterior
@@ -287,7 +287,7 @@ function TooltipCard({
             {isFirst && (
               <button
                 onClick={onSkip}
-                className="text-sm text-wa-text-secondary hover:text-wa-text-primary transition-colors"
+                className="text-sm text-muted hover:text-foreground transition-colors"
               >
                 Saltar tutorial
               </button>
@@ -296,7 +296,7 @@ function TooltipCard({
 
           <button
             onClick={onNext}
-            className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-5 py-2 text-sm font-medium text-white hover:bg-[#20BD5A] transition-colors shadow-sm"
+            className="flex items-center gap-1.5 rounded-full bg-accent-green px-5 py-2 text-sm font-medium text-background hover:bg-[#20BD5A] transition-colors shadow-sm"
           >
             {isLast ? (
               <>
@@ -416,7 +416,7 @@ export function RestartTutorialButton() {
   return (
     <button
       onClick={handleRestart}
-      className="flex items-center gap-2 text-sm text-wa-teal hover:underline"
+      className="flex items-center gap-2 text-sm text-accent-green hover:underline"
     >
       <Sparkles className="h-4 w-4" />
       Repetir tutorial

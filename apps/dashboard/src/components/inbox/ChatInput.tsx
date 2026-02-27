@@ -34,7 +34,7 @@ export function ChatInput({
   );
 
   return (
-    <div className="flex items-end gap-2 border-t border-wa-border bg-wa-hover px-4 py-3">
+    <div className="flex items-end gap-2 border-t border-border bg-background px-4 py-3">
       <div className="flex-1">
         <textarea
           value={message}
@@ -43,7 +43,7 @@ export function ChatInput({
           placeholder={placeholder}
           disabled={disabled}
           rows={1}
-          className="w-full resize-none rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-wa-text-primary placeholder:text-wa-text-secondary focus:outline-none focus:ring-1 focus:ring-wa-green"
+          className="w-full resize-none rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-info/30 focus:border-info/50 transition"
           style={{ maxHeight: '120px' }}
           onInput={(e) => {
             const target = e.target as HTMLTextAreaElement;
@@ -55,7 +55,7 @@ export function ChatInput({
       <button
         onClick={handleSend}
         disabled={disabled || !message.trim()}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wa-green text-white transition-colors hover:bg-wa-teal disabled:opacity-50"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-foreground text-background transition-colors hover:opacity-90 disabled:opacity-50"
       >
         <SendHorizontal className="h-5 w-5" />
       </button>

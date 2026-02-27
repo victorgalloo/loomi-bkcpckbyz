@@ -14,44 +14,39 @@ interface MessageBubbleProps {
 export function MessageBubble({ content, role, createdAt, isLast }: MessageBubbleProps) {
   if (role === 'system') {
     return (
-      <div className="flex justify-center py-1">
-        <div className="rounded-lg bg-white/80 px-4 py-1.5 text-center text-xs text-wa-text-secondary shadow-sm">
+      <div className="flex justify-center py-2">
+        <div className="text-center text-xs text-muted">
           {content}
         </div>
       </div>
     );
   }
 
-  const isOutgoing = role === 'assistant';
+  const isUser = role === 'user';
 
   return (
-    <div
-      className={cn('flex mb-1', isOutgoing ? 'justify-end' : 'justify-start')}
-    >
+    <div className={cn('flex mb-1.5', isUser ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'relative max-w-[65%] rounded-lg px-3 py-1.5 shadow-sm',
-          isOutgoing
-            ? 'bg-wa-bubble-out-light bubble-out'
-            : 'bg-wa-bubble-in-light bubble-in'
+          'max-w-[80%] px-4 py-2 rounded-2xl text-sm',
+          isUser
+            ? 'bg-foreground text-background'
+            : 'bg-surface-2 border border-border text-foreground'
         )}
       >
-        <p className="text-sm text-wa-text-primary whitespace-pre-wrap break-words">
-          {content}
-        </p>
-        <div
-          className={cn(
-            'flex items-center justify-end gap-1 -mb-0.5 mt-0.5',
-          )}
-        >
-          <span className="text-[11px] text-wa-text-secondary leading-none">
+        <p className="whitespace-pre-wrap break-words">{content}</p>
+        <div className="flex items-center justify-end gap-1 mt-1">
+          <span className={cn(
+            'text-[11px] leading-none',
+            isUser ? 'text-background/60' : 'text-muted'
+          )}>
             {formatTime(createdAt)}
           </span>
-          {isOutgoing && (
+          {isUser && (
             isLast ? (
-              <CheckCheck className="h-3.5 w-3.5 text-blue-500" />
+              <CheckCheck className={cn('h-3.5 w-3.5', 'text-background/60')} />
             ) : (
-              <CheckCheck className="h-3.5 w-3.5 text-wa-text-secondary" />
+              <CheckCheck className="h-3.5 w-3.5 text-background/40" />
             )
           )}
         </div>

@@ -146,20 +146,20 @@ export function BusinessSettings() {
   return (
     <div className="space-y-5">
       {/* Website Scanner — hero section */}
-      <div className="rounded-xl border-2 border-dashed border-[#25D366]/40 bg-gradient-to-br from-[#DCF8C6]/30 to-white p-5">
+      <div className="rounded-xl border-2 border-dashed border-accent-green/40 bg-gradient-to-br from-foreground/30 to-white p-5">
         <div className="mb-3 flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#25D366]">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-green">
+            <Sparkles className="h-4 w-4 text-background" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-wa-text-primary">Configuración inteligente con IA</h3>
-            <p className="text-xs text-wa-text-secondary">Pega tu sitio web y extraemos todo automáticamente</p>
+            <h3 className="text-sm font-semibold text-foreground">Configuración inteligente con IA</h3>
+            <p className="text-xs text-muted">Pega tu sitio web y extraemos todo automáticamente</p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-text-secondary" />
+            <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               value={form.website_url ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, website_url: e.target.value }))}
@@ -170,7 +170,7 @@ export function BusinessSettings() {
           <Button
             onClick={handleScan}
             disabled={scanning || !form.website_url}
-            className="bg-[#25D366] hover:bg-[#20BD5A] text-white shrink-0 w-full sm:w-auto"
+            className="bg-accent-green hover:bg-[#20BD5A] text-background shrink-0 w-full sm:w-auto"
           >
             {scanning ? (
               <>
@@ -187,26 +187,26 @@ export function BusinessSettings() {
         </div>
 
         {scanning && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#F0F2F5] px-3 py-2">
-            <Loader2 className="h-4 w-4 animate-spin text-[#25D366]" />
-            <p className="text-xs text-wa-text-secondary">
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-surface px-3 py-2">
+            <Loader2 className="h-4 w-4 animate-spin text-accent-green" />
+            <p className="text-xs text-muted">
               Escaneando páginas, extrayendo productos, precios y más... esto puede tomar ~30 segundos
             </p>
           </div>
         )}
 
         {scanError && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-            <p className="text-xs text-red-600">{scanError}</p>
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-error-muted px-3 py-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-error" />
+            <p className="text-xs text-error">{scanError}</p>
           </div>
         )}
 
         {scanResult && (
           <div className="mt-3 space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-[#DCF8C6] px-3 py-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#075E54]" />
-              <p className="text-xs font-medium text-[#075E54]">
+            <div className="flex items-center gap-2 rounded-lg bg-foreground px-3 py-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-surface-2" />
+              <p className="text-xs font-medium text-surface-2">
                 ¡Listo! Datos del negocio extraídos y guardados automáticamente
               </p>
             </div>
@@ -214,18 +214,18 @@ export function BusinessSettings() {
             {/* Quick summary */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {scanResult.products_services?.length > 0 && (
-                <div className="flex items-center gap-2 rounded-lg bg-white border border-wa-border px-3 py-2">
-                  <Package className="h-4 w-4 text-[#25D366]" />
-                  <span className="text-xs text-wa-text-secondary">
-                    <strong className="text-wa-text-primary">{scanResult.products_services.length}</strong> productos encontrados
+                <div className="flex items-center gap-2 rounded-lg bg-background border border-border px-3 py-2">
+                  <Package className="h-4 w-4 text-accent-green" />
+                  <span className="text-xs text-muted">
+                    <strong className="text-foreground">{scanResult.products_services.length}</strong> productos encontrados
                   </span>
                 </div>
               )}
               {scanResult.faqs?.length > 0 && (
-                <div className="flex items-center gap-2 rounded-lg bg-white border border-wa-border px-3 py-2">
-                  <HelpCircle className="h-4 w-4 text-[#25D366]" />
-                  <span className="text-xs text-wa-text-secondary">
-                    <strong className="text-wa-text-primary">{scanResult.faqs.length}</strong> FAQs generadas
+                <div className="flex items-center gap-2 rounded-lg bg-background border border-border px-3 py-2">
+                  <HelpCircle className="h-4 w-4 text-accent-green" />
+                  <span className="text-xs text-muted">
+                    <strong className="text-foreground">{scanResult.faqs.length}</strong> FAQs generadas
                   </span>
                 </div>
               )}
@@ -233,21 +233,21 @@ export function BusinessSettings() {
 
             {/* Products preview */}
             {scanResult.products_services?.length > 0 && (
-              <div className="rounded-lg border border-wa-border bg-white p-3">
-                <p className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wide">Productos detectados</p>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-2 text-xs font-semibold text-muted uppercase tracking-wide">Productos detectados</p>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {scanResult.products_services.slice(0, 8).map((p, i) => (
                     <div key={i} className="flex items-center justify-between text-xs">
-                      <span className="text-wa-text-primary truncate flex-1">{p.name}</span>
+                      <span className="text-foreground truncate flex-1">{p.name}</span>
                       {p.price && (
-                        <span className="ml-2 shrink-0 rounded-full bg-[#DCF8C6] px-2 py-0.5 text-[10px] font-medium text-[#075E54]">
+                        <span className="ml-2 shrink-0 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-medium text-surface-2">
                           {p.price}
                         </span>
                       )}
                     </div>
                   ))}
                   {scanResult.products_services.length > 8 && (
-                    <p className="text-[10px] text-wa-text-secondary">
+                    <p className="text-[10px] text-muted">
                       +{scanResult.products_services.length - 8} más...
                     </p>
                   )}
@@ -257,12 +257,12 @@ export function BusinessSettings() {
 
             {/* USPs */}
             {scanResult.unique_selling_points?.length > 0 && (
-              <div className="rounded-lg border border-wa-border bg-white p-3">
-                <p className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wide">Puntos de venta únicos</p>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-2 text-xs font-semibold text-muted uppercase tracking-wide">Puntos de venta únicos</p>
                 <ul className="space-y-1">
                   {scanResult.unique_selling_points.map((usp, i) => (
-                    <li key={i} className="flex items-start gap-1.5 text-xs text-wa-text-primary">
-                      <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0 text-[#25D366]" />
+                    <li key={i} className="flex items-start gap-1.5 text-xs text-foreground">
+                      <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0 text-accent-green" />
                       {usp}
                     </li>
                   ))}
@@ -276,12 +276,12 @@ export function BusinessSettings() {
       {/* Document Upload */}
       <div className="rounded-xl border-2 border-dashed border-blue-300/60 bg-gradient-to-br from-blue-50/40 to-white p-5">
         <div className="mb-3 flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500">
-            <FileText className="h-4 w-4 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-info">
+            <FileText className="h-4 w-4 text-background" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-wa-text-primary">Subir documento</h3>
-            <p className="text-xs text-wa-text-secondary">
+            <h3 className="text-sm font-semibold text-foreground">Subir documento</h3>
+            <p className="text-xs text-muted">
               Sube un catálogo, lista de precios o brochure (PDF, DOCX, TXT — máx 10MB)
             </p>
           </div>
@@ -289,19 +289,19 @@ export function BusinessSettings() {
 
         <label
           className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 transition-colors ${
-            uploading ? 'border-blue-300 bg-blue-50/50' : 'border-gray-200 hover:border-blue-400 hover:bg-blue-50/30'
+            uploading ? 'border-blue-300 bg-info-muted/50' : 'border-border hover:border-blue-400 hover:bg-info-muted/30'
           }`}
         >
           {uploading ? (
             <>
-              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-              <p className="text-xs text-wa-text-secondary">Extrayendo datos con IA... esto puede tomar ~30 segundos</p>
+              <Loader2 className="h-8 w-8 animate-spin text-info" />
+              <p className="text-xs text-muted">Extrayendo datos con IA... esto puede tomar ~30 segundos</p>
             </>
           ) : (
             <>
-              <Upload className="h-8 w-8 text-gray-400" />
-              <p className="text-sm font-medium text-wa-text-primary">Click para subir archivo</p>
-              <p className="text-xs text-wa-text-secondary">PDF, DOCX o TXT</p>
+              <Upload className="h-8 w-8 text-muted" />
+              <p className="text-sm font-medium text-foreground">Click para subir archivo</p>
+              <p className="text-xs text-muted">PDF, DOCX o TXT</p>
             </>
           )}
           <input
@@ -318,37 +318,37 @@ export function BusinessSettings() {
         </label>
 
         {uploadError && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-            <p className="text-xs text-red-600">{uploadError}</p>
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-error-muted px-3 py-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-error" />
+            <p className="text-xs text-error">{uploadError}</p>
           </div>
         )}
 
         {uploadResult && (
           <div className="mt-3 space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-[#DCF8C6] px-3 py-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#075E54]" />
-              <p className="text-xs font-medium text-[#075E54]">
+            <div className="flex items-center gap-2 rounded-lg bg-foreground px-3 py-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-surface-2" />
+              <p className="text-xs font-medium text-surface-2">
                 ¡Documento procesado! {uploadResult.products_services?.length || 0} productos y {uploadResult.faqs?.length || 0} FAQs extraídos
               </p>
             </div>
 
             {uploadResult.products_services?.length > 0 && (
-              <div className="rounded-lg border border-wa-border bg-white p-3">
-                <p className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wide">Productos del documento</p>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-2 text-xs font-semibold text-muted uppercase tracking-wide">Productos del documento</p>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {uploadResult.products_services.slice(0, 10).map((p, i) => (
                     <div key={i} className="flex items-center justify-between text-xs">
-                      <span className="text-wa-text-primary truncate flex-1">{p.name}</span>
+                      <span className="text-foreground truncate flex-1">{p.name}</span>
                       {p.price && (
-                        <span className="ml-2 shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                        <span className="ml-2 shrink-0 rounded-full bg-info-muted px-2 py-0.5 text-[10px] font-medium text-info">
                           {p.price}
                         </span>
                       )}
                     </div>
                   ))}
                   {uploadResult.products_services.length > 10 && (
-                    <p className="text-[10px] text-wa-text-secondary">
+                    <p className="text-[10px] text-muted">
                       +{uploadResult.products_services.length - 10} más...
                     </p>
                   )}

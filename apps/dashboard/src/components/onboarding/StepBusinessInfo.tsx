@@ -47,12 +47,12 @@ export function StepBusinessInfo({ initialData, onComplete }: StepBusinessInfoPr
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-wa-green/10">
-        <Building2 className="h-8 w-8 text-wa-green" />
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10">
+        <Building2 className="h-8 w-8 text-accent-green" />
       </div>
 
-      <h2 className="mb-2 text-2xl font-semibold text-wa-text-primary">Tu negocio</h2>
-      <p className="mb-8 text-center text-sm text-wa-text-secondary">
+      <h2 className="mb-2 text-2xl font-semibold text-foreground">Tu negocio</h2>
+      <p className="mb-8 text-center text-sm text-muted">
         Cuéntanos sobre tu negocio para personalizar tu agente de ventas
       </p>
 

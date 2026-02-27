@@ -70,7 +70,7 @@ export function AgentSettings() {
     <div className="space-y-6">
       <div>
         <Label>Tono del agente</Label>
-        <p className="mb-2 text-xs text-wa-text-secondary">
+        <p className="mb-2 text-xs text-muted">
           Define cómo se comunica tu agente con los clientes
         </p>
         <Select
@@ -98,7 +98,7 @@ export function AgentSettings() {
 
       <div>
         <Label>Modo de ventas</Label>
-        <p className="mb-2 text-xs text-wa-text-secondary">
+        <p className="mb-2 text-xs text-muted">
           El objetivo principal de tu agente al interactuar con prospectos
         </p>
         <Select
@@ -113,17 +113,17 @@ export function AgentSettings() {
 
       <div>
         <Label>Preguntas de calificación: {form.qualification_questions}</Label>
-        <p className="mb-3 text-xs text-wa-text-secondary">
+        <p className="mb-3 text-xs text-muted">
           Cuántas preguntas hace el agente antes de calificar un lead
         </p>
         <Slider
-          value={[form.qualification_questions]}
-          onValueChange={([v]) => setForm((f) => ({ ...f, qualification_questions: v }))}
+          value={form.qualification_questions}
+          onChange={(e) => setForm((f) => ({ ...f, qualification_questions: Number(e.target.value) }))}
           min={1}
           max={10}
           step={1}
         />
-        <div className="mt-1 flex justify-between text-xs text-wa-text-secondary">
+        <div className="mt-1 flex justify-between text-xs text-muted">
           <span>1</span>
           <span>10</span>
         </div>
@@ -131,7 +131,7 @@ export function AgentSettings() {
 
       <div>
         <Label>Instrucciones personalizadas</Label>
-        <p className="mb-2 text-xs text-wa-text-secondary">
+        <p className="mb-2 text-xs text-muted">
           Agrega instrucciones adicionales que el agente seguirá en cada conversación
         </p>
         <Textarea

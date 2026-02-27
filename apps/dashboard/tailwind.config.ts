@@ -2,7 +2,6 @@ import type { Config } from 'tailwindcss';
 import tailwindcssAnimate from 'tailwindcss-animate';
 
 const config: Config = {
-  darkMode: ['class'],
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -11,70 +10,107 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))',
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))',
-        },
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))',
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))',
+        background: 'var(--background)',
+        foreground: 'var(--foreground)',
+        surface: {
+          DEFAULT: 'var(--surface)',
+          2: 'var(--surface-2)',
+          elevated: 'var(--surface-elevated)',
         },
         muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
+          DEFAULT: 'var(--muted)',
+          foreground: 'var(--muted-foreground)',
         },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))',
+        border: {
+          DEFAULT: 'var(--border)',
+          hover: 'var(--border-hover)',
+        },
+        'accent-green': 'var(--accent-green)',
+        terminal: {
+          red: '#FF5F56',
+          yellow: '#FFBD2E',
+          green: '#27C93F',
+        },
+        info: {
+          DEFAULT: 'var(--info)',
+          muted: 'var(--info-muted)',
+        },
+        warning: {
+          DEFAULT: 'var(--warning)',
+          muted: 'var(--warning-muted)',
+        },
+        success: {
+          DEFAULT: 'var(--success)',
+          muted: 'var(--success-muted)',
+        },
+        error: {
+          DEFAULT: 'var(--error)',
+          muted: 'var(--error-muted)',
+        },
+        primary: {
+          DEFAULT: 'var(--foreground)',
+          foreground: 'var(--background)',
+        },
+        secondary: {
+          DEFAULT: 'var(--surface)',
+          foreground: 'var(--foreground)',
         },
         destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))',
+          DEFAULT: 'var(--error)',
+          foreground: '#FFFFFF',
         },
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        wa: {
-          green: '#25D366',
-          'dark-header': '#075E54',
-          teal: '#128C7E',
-          'chat-bg-light': '#ECE5DD',
-          'chat-bg-dark': '#0B141A',
-          'bubble-out-light': '#DCF8C6',
-          'bubble-out-dark': '#005C4B',
-          'bubble-in-light': '#FFFFFF',
-          'bubble-in-dark': '#202C33',
-          'text-primary': '#111B21',
-          'text-secondary': '#667781',
-          border: '#E9EDEF',
-          hover: '#F0F2F5',
+        card: {
+          DEFAULT: 'var(--surface)',
+          foreground: 'var(--foreground)',
         },
+        popover: {
+          DEFAULT: 'var(--surface)',
+          foreground: 'var(--foreground)',
+        },
+        input: 'var(--border)',
+        ring: 'var(--info)',
       },
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        lg: '0.5rem',
+        md: '0.375rem',
+        sm: '0.25rem',
+        xl: '0.75rem',
+        '2xl': '1rem',
+        '3xl': '1.5rem',
       },
       fontFamily: {
-        sans: [
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'Segoe UI',
-          'Roboto',
-          'Helvetica Neue',
-          'Arial',
-          'sans-serif',
-        ],
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace'],
+      },
+      fontSize: {
+        label: ['13px', { lineHeight: '1.4' }],
+        body: ['15px', { lineHeight: '1.7' }],
+      },
+      boxShadow: {
+        subtle: '0 1px 3px var(--shadow-color)',
+        card: '0 2px 8px var(--shadow-color)',
+        'card-hover': '0 4px 16px var(--shadow-color)',
+        elevated: '0 8px 24px var(--shadow-color)',
+        'focus-green': '0 0 0 3px var(--focus-ring-alpha)',
+      },
+      keyframes: {
+        blink: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        'pulse-subtle': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.5' },
+        },
+      },
+      animation: {
+        blink: 'blink 1s step-end infinite',
+        float: 'float 6s ease-in-out infinite',
+        'pulse-subtle': 'pulse-subtle 2s ease-in-out infinite',
       },
     },
   },

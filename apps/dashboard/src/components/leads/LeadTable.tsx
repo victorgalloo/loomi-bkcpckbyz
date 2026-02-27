@@ -43,13 +43,13 @@ const statusLabels: Record<string, string> = {
   lost: 'Perdido',
 };
 
-const statusColors: Record<string, 'success' | 'info' | 'warning' | 'default' | 'destructive' | 'secondary'> = {
+const statusColors: Record<string, 'success' | 'info' | 'warning' | 'default' | 'error' | 'secondary'> = {
   new: 'info',
   qualified: 'success',
   contacted: 'warning',
   demo_scheduled: 'default',
   converted: 'success',
-  lost: 'destructive',
+  lost: 'error',
 };
 
 export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
@@ -64,10 +64,10 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
 
   return (
     <>
-      <div className="overflow-hidden rounded-lg border border-wa-border bg-white">
+      <div className="overflow-hidden rounded-lg border border-border bg-background">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-wa-border bg-wa-hover text-left text-xs font-medium text-wa-text-secondary">
+            <tr className="border-b border-border bg-surface text-left text-xs font-medium text-muted">
               <th className="px-4 py-3">Nombre</th>
               <th className="px-4 py-3">Empresa</th>
               <th className="px-4 py-3">Teléfono</th>
@@ -82,12 +82,12 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
               <tr>
                 <td colSpan={7} className="px-4 py-16 text-center">
                   <div className="flex flex-col items-center justify-center gap-3">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-                      <Users className="h-8 w-8 text-green-500" />
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success-muted">
+                      <Users className="h-8 w-8 text-accent-green" />
                     </div>
                     <div>
-                      <p className="text-[15px] font-semibold text-wa-text-primary">Sin leads todavía</p>
-                      <p className="text-sm text-wa-text-secondary mt-1">Los leads aparecerán cuando tus clientes escriban por WhatsApp</p>
+                      <p className="text-[15px] font-semibold text-foreground">Sin leads todavía</p>
+                      <p className="text-sm text-muted mt-1">Los leads aparecerán cuando tus clientes escriban por WhatsApp</p>
                     </div>
                   </div>
                 </td>
@@ -97,16 +97,16 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                 <tr
                   key={lead.id}
                   onClick={() => handleRowClick(lead)}
-                  className="cursor-pointer border-b border-wa-border transition-colors hover:bg-wa-hover/50 last:border-0"
+                  className="cursor-pointer border-b border-border transition-colors hover:bg-surface/50 last:border-0"
                 >
-                  <td className="px-4 py-3 text-sm font-medium text-wa-text-primary">
+                  <td className="px-4 py-3 text-sm font-medium text-foreground">
                     {lead.name || '—'}
                   </td>
-                  <td className="px-4 py-3 text-sm text-wa-text-secondary">
+                  <td className="px-4 py-3 text-sm text-muted">
                     {lead.company || '—'}
                   </td>
                   <td
-                    className="px-4 py-3 text-sm cursor-pointer select-none transition-colors hover:text-wa-green"
+                    className="px-4 py-3 text-sm cursor-pointer select-none transition-colors hover:text-accent-green"
                     title="Copiar teléfono"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -116,7 +116,7 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                     }}
                   >
                     {copiedId === lead.id ? (
-                      <span className="text-wa-green font-medium">¡Copiado!</span>
+                      <span className="text-accent-green font-medium">¡Copiado!</span>
                     ) : (
                       lead.phone_number
                     )}
@@ -124,7 +124,7 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Progress value={lead.score} className="w-16" />
-                      <span className="text-xs font-medium text-wa-text-secondary">
+                      <span className="text-xs font-medium text-muted">
                         {lead.score}
                       </span>
                     </div>
@@ -141,11 +141,11 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                       ))}
                     </Select>
                   </td>
-                  <td className="px-4 py-3 text-xs text-wa-text-secondary">
+                  <td className="px-4 py-3 text-xs text-muted">
                     {formatRelativeTime(lead.updated_at)}
                   </td>
                   <td className="px-4 py-3">
-                    <ChevronRight className="h-4 w-4 text-wa-text-secondary" />
+                    <ChevronRight className="h-4 w-4 text-muted" />
                   </td>
                 </tr>
               ))
@@ -168,7 +168,7 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                   <Badge variant={statusColors[selectedLead.status]}>
                     {statusLabels[selectedLead.status]}
                   </Badge>
-                  <span className="text-sm font-bold text-wa-green">
+                  <span className="text-sm font-bold text-accent-green">
                     Score: {selectedLead.score}
                   </span>
                 </div>
@@ -177,54 +177,54 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
 
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-xs text-wa-text-secondary">Teléfono</Label>
+                    <Label className="text-xs text-muted">Teléfono</Label>
                     <p className="text-sm">{selectedLead.phone_number}</p>
                   </div>
                   {selectedLead.email && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Email</Label>
+                      <Label className="text-xs text-muted">Email</Label>
                       <p className="text-sm">{selectedLead.email}</p>
                     </div>
                   )}
                   {selectedLead.company && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Empresa</Label>
+                      <Label className="text-xs text-muted">Empresa</Label>
                       <p className="text-sm">{selectedLead.company}</p>
                     </div>
                   )}
                   {selectedLead.company_size && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Tamaño</Label>
+                      <Label className="text-xs text-muted">Tamaño</Label>
                       <p className="text-sm">{selectedLead.company_size}</p>
                     </div>
                   )}
                   {selectedLead.budget && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Presupuesto</Label>
+                      <Label className="text-xs text-muted">Presupuesto</Label>
                       <p className="text-sm">{selectedLead.budget}</p>
                     </div>
                   )}
                   {selectedLead.timeline && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Timeline</Label>
+                      <Label className="text-xs text-muted">Timeline</Label>
                       <p className="text-sm">{selectedLead.timeline}</p>
                     </div>
                   )}
                   {selectedLead.interest && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Interés</Label>
+                      <Label className="text-xs text-muted">Interés</Label>
                       <p className="text-sm">{selectedLead.interest}</p>
                     </div>
                   )}
                   {selectedLead.pain_points && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Puntos de dolor</Label>
+                      <Label className="text-xs text-muted">Puntos de dolor</Label>
                       <p className="text-sm">{selectedLead.pain_points}</p>
                     </div>
                   )}
                   {selectedLead.notes && (
                     <div>
-                      <Label className="text-xs text-wa-text-secondary">Notas</Label>
+                      <Label className="text-xs text-muted">Notas</Label>
                       <p className="text-sm">{selectedLead.notes}</p>
                     </div>
                   )}
@@ -235,7 +235,7 @@ export function LeadTable({ leads, onStatusChange }: LeadTableProps) {
                     <Separator />
                     <a
                       href={`/inbox?conversation=${selectedLead.conversation_id}`}
-                      className="inline-flex items-center gap-1.5 text-sm text-wa-teal hover:underline"
+                      className="inline-flex items-center gap-1.5 text-sm text-accent-green hover:underline"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Ver conversación

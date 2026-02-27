@@ -43,12 +43,12 @@ export function NotificationSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-wa-surface p-2">
-          <Bell className="h-5 w-5 text-wa-green" />
+        <div className="rounded-lg bg-surface p-2">
+          <Bell className="h-5 w-5 text-accent-green" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-wa-text-primary">Notificaciones de Handoff</h3>
-          <p className="text-xs text-wa-text-secondary mt-0.5">
+          <h3 className="text-sm font-semibold text-foreground">Notificaciones de Handoff</h3>
+          <p className="text-xs text-muted mt-0.5">
             Cuando el agente de IA detecte que un cliente necesita atención humana, recibirás una
             notificación por WhatsApp y/o email.
           </p>
@@ -68,7 +68,7 @@ export function NotificationSettings() {
             onChange={(e) => setPhone(e.target.value)}
             className="h-9 text-sm"
           />
-          <p className="text-xs text-wa-text-secondary mt-1">
+          <p className="text-xs text-muted mt-1">
             Número con código de país. Debe estar conectado a WhatsApp.
           </p>
         </div>

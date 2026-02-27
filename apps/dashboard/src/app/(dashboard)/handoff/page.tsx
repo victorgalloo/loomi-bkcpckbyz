@@ -96,23 +96,23 @@ export default function HandoffPage() {
         {loading ? (
           <div className="space-y-3">
             {[1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 animate-pulse">
-                <div className="h-10 w-10 rounded-full bg-gray-200 shrink-0" />
+              <div key={i} className="flex items-center gap-4 rounded-lg border border-border bg-background p-4 animate-pulse">
+                <div className="h-10 w-10 rounded-full bg-surface-2 shrink-0" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 w-1/3 rounded bg-gray-200" />
-                  <div className="h-3 w-1/2 rounded bg-gray-200" />
+                  <div className="h-4 w-1/3 rounded bg-surface-2" />
+                  <div className="h-3 w-1/2 rounded bg-surface-2" />
                 </div>
-                <div className="h-8 w-20 rounded bg-gray-200" />
+                <div className="h-8 w-20 rounded bg-surface-2" />
               </div>
             ))}
           </div>
         ) : handoffs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-wa-green/10">
-              <PhoneForwarded className="h-8 w-8 text-wa-green" />
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10">
+              <PhoneForwarded className="h-8 w-8 text-accent-green" />
             </div>
-            <h3 className="text-lg font-medium text-wa-text-primary">Todo en orden</h3>
-            <p className="mt-1 text-sm text-wa-text-secondary">
+            <h3 className="text-lg font-medium text-foreground">Todo en orden</h3>
+            <p className="mt-1 text-sm text-muted">
               No hay conversaciones pendientes de atención humana
             </p>
           </div>
@@ -121,27 +121,27 @@ export default function HandoffPage() {
             {/* Pending */}
             {pendingHandoffs.length > 0 && (
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-wa-text-secondary uppercase tracking-wider">
+                <h3 className="mb-3 text-sm font-semibold text-muted uppercase tracking-wider">
                   Pendientes
                 </h3>
                 <div className="space-y-3">
                   {pendingHandoffs.map((handoff) => (
                     <div
                       key={handoff.id}
-                      className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-lg border border-wa-border bg-white p-4 shadow-sm"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-lg border border-border bg-background p-4 shadow-sm"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yellow-100">
                           <UserRound className="h-5 w-5 text-yellow-600" />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-medium text-wa-text-primary truncate">
+                          <p className="font-medium text-foreground truncate">
                             {handoff.conversation?.contact_name || handoff.conversation?.phone_number || 'Contacto'}
                           </p>
                           {handoff.reason && (
-                            <p className="text-sm text-wa-text-secondary truncate">{handoff.reason}</p>
+                            <p className="text-sm text-muted truncate">{handoff.reason}</p>
                           )}
-                          <div className="mt-1 flex items-center gap-1 text-xs text-wa-text-secondary">
+                          <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                             <Clock className="h-3 w-3" />
                             {formatRelativeTime(handoff.created_at)}
                           </div>
@@ -159,24 +159,24 @@ export default function HandoffPage() {
             {/* Accepted */}
             {acceptedHandoffs.length > 0 && (
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-wa-text-secondary uppercase tracking-wider">
+                <h3 className="mb-3 text-sm font-semibold text-muted uppercase tracking-wider">
                   En atención
                 </h3>
                 <div className="space-y-3">
                   {acceptedHandoffs.map((handoff) => (
                     <div
                       key={handoff.id}
-                      className="flex items-center gap-4 rounded-lg border border-wa-border bg-white p-4 shadow-sm"
+                      className="flex items-center gap-4 rounded-lg border border-border bg-background p-4 shadow-sm"
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
-                        <UserRound className="h-5 w-5 text-blue-600" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-info-muted">
+                        <UserRound className="h-5 w-5 text-info" />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-wa-text-primary">
+                        <p className="font-medium text-foreground">
                           {handoff.conversation?.contact_name || handoff.conversation?.phone_number || 'Contacto'}
                         </p>
                         {handoff.reason && (
-                          <p className="text-sm text-wa-text-secondary">{handoff.reason}</p>
+                          <p className="text-sm text-muted">{handoff.reason}</p>
                         )}
                       </div>
                       <div className="flex gap-2">
@@ -201,27 +201,27 @@ export default function HandoffPage() {
             {/* Resolved */}
             {resolvedHandoffs.length > 0 && (
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-wa-text-secondary uppercase tracking-wider">
+                <h3 className="mb-3 text-sm font-semibold text-muted uppercase tracking-wider">
                   Resueltos
                 </h3>
                 <div className="space-y-3">
                   {resolvedHandoffs.map((handoff) => (
                     <div
                       key={handoff.id}
-                      className="flex items-center gap-4 rounded-lg border border-wa-border bg-white/60 p-4"
+                      className="flex items-center gap-4 rounded-lg border border-border bg-background/60 p-4"
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success-muted">
                         <CheckCircle2 className="h-5 w-5 text-green-600" />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-wa-text-primary">
+                        <p className="font-medium text-foreground">
                           {handoff.conversation?.contact_name || handoff.conversation?.phone_number || 'Contacto'}
                         </p>
                         {handoff.reason && (
-                          <p className="text-sm text-wa-text-secondary">{handoff.reason}</p>
+                          <p className="text-sm text-muted">{handoff.reason}</p>
                         )}
                       </div>
-                      <span className="text-xs text-wa-text-secondary">
+                      <span className="text-xs text-muted">
                         {handoff.resolved_at
                           ? formatRelativeTime(handoff.resolved_at)
                           : formatRelativeTime(handoff.created_at)}

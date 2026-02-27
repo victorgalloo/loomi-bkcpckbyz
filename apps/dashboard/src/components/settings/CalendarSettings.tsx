@@ -80,12 +80,12 @@ export function CalendarSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-wa-surface p-2">
-          <Calendar className="h-5 w-5 text-[#25D366]" />
+        <div className="rounded-lg bg-surface p-2">
+          <Calendar className="h-5 w-5 text-accent-green" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-wa-text-primary">Disponibilidad para citas</h3>
-          <p className="text-xs text-wa-text-secondary mt-0.5">
+          <h3 className="text-sm font-semibold text-foreground">Disponibilidad para citas</h3>
+          <p className="text-xs text-muted mt-0.5">
             Configura los horarios en que tu equipo puede atender demos y reuniones. El bot de IA ofrecerá estos horarios automáticamente.
           </p>
         </div>
@@ -93,12 +93,12 @@ export function CalendarSettings() {
 
       {/* Slot duration */}
       <div className="flex items-center gap-3">
-        <Clock className="h-4 w-4 text-wa-text-secondary" />
-        <span className="text-sm text-wa-text-primary">Duración de cada cita:</span>
+        <Clock className="h-4 w-4 text-muted" />
+        <span className="text-sm text-foreground">Duración de cada cita:</span>
         <select
           value={slotDuration}
           onChange={e => setSlotDuration(Number(e.target.value))}
-          className="rounded-md border border-wa-border bg-white px-2 py-1 text-sm"
+          className="rounded-md border border-border bg-background px-2 py-1 text-sm"
         >
           <option value={15}>15 min</option>
           <option value={30}>30 min</option>
@@ -113,23 +113,23 @@ export function CalendarSettings() {
           <div
             key={rule.day_of_week}
             className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-              rule.is_active ? 'border-[#25D366]/30 bg-[#25D366]/5' : 'border-wa-border bg-gray-50'
+              rule.is_active ? 'border-accent-green/30 bg-accent-green/5' : 'border-border bg-surface'
             }`}
           >
             {/* Toggle */}
             <button
               onClick={() => toggleDay(rule.day_of_week)}
               className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
-                rule.is_active ? 'bg-[#25D366]' : 'bg-gray-300'
+                rule.is_active ? 'bg-accent-green' : 'bg-gray-300'
               }`}
             >
-              <div className={`h-4 w-4 rounded-full bg-white transition-transform ${
+              <div className={`h-4 w-4 rounded-full bg-background transition-transform ${
                 rule.is_active ? 'translate-x-4' : 'translate-x-0'
               }`} />
             </button>
 
             {/* Day name */}
-            <span className={`w-24 text-sm font-medium ${rule.is_active ? 'text-wa-text-primary' : 'text-wa-text-secondary'}`}>
+            <span className={`w-24 text-sm font-medium ${rule.is_active ? 'text-foreground' : 'text-muted'}`}>
               {DAY_NAMES[rule.day_of_week]}
             </span>
 
@@ -140,18 +140,18 @@ export function CalendarSettings() {
                   type="time"
                   value={rule.start_time}
                   onChange={e => updateTime(rule.day_of_week, 'start_time', e.target.value)}
-                  className="rounded-md border border-wa-border px-2 py-1 text-sm"
+                  className="rounded-md border border-border px-2 py-1 text-sm"
                 />
-                <span className="text-xs text-wa-text-secondary">a</span>
+                <span className="text-xs text-muted">a</span>
                 <input
                   type="time"
                   value={rule.end_time}
                   onChange={e => updateTime(rule.day_of_week, 'end_time', e.target.value)}
-                  className="rounded-md border border-wa-border px-2 py-1 text-sm"
+                  className="rounded-md border border-border px-2 py-1 text-sm"
                 />
               </div>
             ) : (
-              <span className="text-xs text-wa-text-secondary">No disponible</span>
+              <span className="text-xs text-muted">No disponible</span>
             )}
           </div>
         ))}

@@ -86,30 +86,30 @@ export function StepTestBot({ organizationId, onComplete }: StepTestBotProps) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-wa-green/10">
-        <Bot className="h-8 w-8 text-wa-green" />
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10">
+        <Bot className="h-8 w-8 text-accent-green" />
       </div>
 
-      <h2 className="mb-2 text-2xl font-semibold text-wa-text-primary">
+      <h2 className="mb-2 text-2xl font-semibold text-foreground">
         Prueba tu bot
       </h2>
-      <p className="mb-6 text-center text-sm text-wa-text-secondary">
+      <p className="mb-6 text-center text-sm text-muted">
         Envía mensajes de prueba para ver cómo responde tu agente de ventas
       </p>
 
       {/* Chat Window */}
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-wa-border shadow-sm">
+      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-border shadow-sm">
         {/* Header */}
-        <div className="flex items-center justify-between bg-wa-dark-header px-4 py-3">
+        <div className="flex items-center justify-between bg-surface-2 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-wa-green text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-green text-background">
               <Bot className="h-4 w-4" />
             </div>
-            <span className="text-sm font-medium text-white">Loomi Bot</span>
+            <span className="text-sm font-medium text-background">Loomi Bot</span>
           </div>
           <button
             onClick={handleReset}
-            className="flex items-center gap-1 text-xs text-white/70 hover:text-white"
+            className="flex items-center gap-1 text-xs text-background/70 hover:text-background"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reiniciar
@@ -117,10 +117,10 @@ export function StepTestBot({ organizationId, onComplete }: StepTestBotProps) {
         </div>
 
         {/* Messages */}
-        <div className="wa-chat-bg h-[340px] overflow-y-auto px-4 py-3">
+        <div className="bg-background h-[340px] overflow-y-auto px-4 py-3">
           {messages.length === 0 && (
             <div className="flex h-full items-center justify-center">
-              <p className="text-sm text-wa-text-secondary">
+              <p className="text-sm text-muted">
                 Escribe un mensaje para probar tu bot
               </p>
             </div>
@@ -135,11 +135,11 @@ export function StepTestBot({ organizationId, onComplete }: StepTestBotProps) {
           ))}
           {sending && (
             <div className="flex justify-end mb-1">
-              <div className="rounded-lg bg-wa-bubble-out-light px-4 py-2 shadow-sm">
+              <div className="rounded-lg bg-foreground px-4 py-2 shadow-sm">
                 <div className="flex gap-1">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-wa-text-secondary [animation-delay:0ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-wa-text-secondary [animation-delay:150ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-wa-text-secondary [animation-delay:300ms]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:0ms]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:150ms]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:300ms]" />
                 </div>
               </div>
             </div>
@@ -148,20 +148,20 @@ export function StepTestBot({ organizationId, onComplete }: StepTestBotProps) {
         </div>
 
         {/* Input */}
-        <div className="flex items-center gap-2 border-t border-wa-border bg-wa-hover px-3 py-2.5">
+        <div className="flex items-center gap-2 border-t border-border bg-surface px-3 py-2.5">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Escribe un mensaje..."
-            className="flex-1 rounded-lg bg-white px-3 py-2 text-sm text-wa-text-primary placeholder:text-wa-text-secondary focus:outline-none"
+            className="flex-1 rounded-lg bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
             disabled={sending}
           />
           <button
             onClick={handleSend}
             disabled={sending || !input.trim()}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-green text-background disabled:opacity-50"
           >
             <SendHorizontal className="h-4 w-4" />
           </button>

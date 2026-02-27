@@ -37,26 +37,26 @@ export default function LeadsPage() {
   return (
     <div className="flex h-full flex-col">
       <Header title="Leads">
-        <div className="flex items-center gap-1 rounded-lg border border-wa-border bg-white p-0.5">
-          <span className="flex h-7 items-center gap-1 rounded-md bg-[#25D366]/10 px-2 text-xs font-medium text-[#25D366]">
+        <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5">
+          <span className="flex h-7 items-center gap-1 rounded-md bg-accent-green/10 px-2 text-xs font-medium text-accent-green">
             <Table2 className="h-3.5 w-3.5" /> Tabla
           </span>
-          <Link href="/leads/pipeline" className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-wa-text-secondary hover:bg-wa-hover">
+          <Link href="/leads/pipeline" className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:bg-surface">
             <LayoutGrid className="h-3.5 w-3.5" /> Pipeline
           </Link>
         </div>
       </Header>
 
       {/* Filters — below header on mobile */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 px-4 md:px-6 py-3 border-b border-wa-border bg-white">
-        <div className="flex items-center gap-2 rounded-lg border border-wa-border bg-white px-3 py-1.5 flex-1">
-          <Search className="h-4 w-4 text-wa-text-secondary shrink-0" />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 px-4 md:px-6 py-3 border-b border-border bg-background">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 flex-1">
+          <Search className="h-4 w-4 text-muted shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar lead..."
-            className="bg-transparent text-sm text-wa-text-primary placeholder:text-wa-text-secondary focus:outline-none w-full"
+            className="bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none w-full"
           />
         </div>
         <Select
@@ -73,7 +73,7 @@ export default function LeadsPage() {
         <button
           onClick={handleExport}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-lg border border-wa-border bg-white px-3 py-1.5 text-sm font-medium text-wa-text-primary hover:bg-wa-hover disabled:opacity-50 transition-colors whitespace-nowrap"
+          className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface disabled:opacity-50 transition-colors whitespace-nowrap"
         >
           <Download className="h-4 w-4" />
           {exporting ? 'Exportando...' : 'Exportar CSV'}
@@ -84,11 +84,11 @@ export default function LeadsPage() {
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 animate-pulse">
-                <div className="h-4 w-1/4 rounded bg-gray-200" />
-                <div className="h-4 w-1/6 rounded bg-gray-200" />
-                <div className="h-4 w-1/5 rounded bg-gray-200" />
-                <div className="h-6 w-20 rounded-full bg-gray-200 ml-auto" />
+              <div key={i} className="flex items-center gap-4 rounded-lg border border-border bg-background p-4 animate-pulse">
+                <div className="h-4 w-1/4 rounded bg-surface-2" />
+                <div className="h-4 w-1/6 rounded bg-surface-2" />
+                <div className="h-4 w-1/5 rounded bg-surface-2" />
+                <div className="h-6 w-20 rounded-full bg-surface-2 ml-auto" />
               </div>
             ))}
           </div>

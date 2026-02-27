@@ -1,28 +1,20 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-interface SliderProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
-  value?: number[];
-  onValueChange?: (value: number[]) => void;
+interface SliderProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+  value?: number;
 }
 
 const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
-  ({ className, value = [0], onValueChange, min = 0, max = 100, step = 1, ...props }, ref) => {
+  ({ className, ...props }, ref) => {
     return (
       <input
-        ref={ref}
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value[0]}
-        onChange={(e) => onValueChange?.([Number(e.target.value)])}
         className={cn(
-          'w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary accent-wa-green',
+          'w-full h-2 bg-surface-2 rounded-full appearance-none cursor-pointer accent-accent-green',
           className
         )}
+        ref={ref}
         {...props}
       />
     );

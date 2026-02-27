@@ -59,37 +59,37 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-wa-hover p-4">
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-wa-green">
-            <MessageSquare className="h-7 w-7 text-white" />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-green">
+            <MessageSquare className="h-7 w-7 text-background" />
           </div>
-          <h1 className="text-2xl font-bold text-wa-text-primary">Loomi</h1>
+          <h1 className="text-2xl font-bold text-foreground">Loomi</h1>
         </div>
 
-        <div className="rounded-xl border border-wa-border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-border bg-background p-6 shadow-sm">
           {success ? (
             <div className="flex flex-col items-center gap-4 py-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#DCF8C6]">
-                <CheckCircle2 className="h-7 w-7 text-[#25D366]" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground">
+                <CheckCircle2 className="h-7 w-7 text-accent-green" />
               </div>
-              <h2 className="text-lg font-semibold text-wa-text-primary">¡Contraseña actualizada!</h2>
-              <p className="text-center text-sm text-wa-text-secondary">
+              <h2 className="text-lg font-semibold text-foreground">¡Contraseña actualizada!</h2>
+              <p className="text-center text-sm text-muted">
                 Redirigiendo al dashboard...
               </p>
             </div>
           ) : !sessionReady ? (
             <div className="flex flex-col items-center gap-4 py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-wa-green" />
-              <p className="text-sm text-wa-text-secondary">Verificando enlace...</p>
+              <Loader2 className="h-8 w-8 animate-spin text-accent-green" />
+              <p className="text-sm text-muted">Verificando enlace...</p>
             </div>
           ) : (
             <>
-              <h2 className="mb-2 text-center text-lg font-semibold text-wa-text-primary">
+              <h2 className="mb-2 text-center text-lg font-semibold text-foreground">
                 Nueva contraseña
               </h2>
-              <p className="mb-6 text-center text-sm text-wa-text-secondary">
+              <p className="mb-6 text-center text-sm text-muted">
                 Ingresa tu nueva contraseña
               </p>
 
@@ -122,7 +122,7 @@ export default function ResetPasswordPage() {
                 </div>
 
                 {error && (
-                  <p className="text-sm text-red-500">{error}</p>
+                  <p className="text-sm text-error">{error}</p>
                 )}
 
                 <Button type="submit" disabled={loading} className="w-full" size="lg">

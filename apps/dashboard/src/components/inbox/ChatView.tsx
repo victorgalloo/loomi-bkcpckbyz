@@ -22,11 +22,11 @@ const statusLabels: Record<string, string> = {
   archived: 'Archivada',
 };
 
-const statusVariants: Record<string, 'success' | 'warning' | 'secondary' | 'outline'> = {
-  active: 'success',
-  handoff: 'warning',
-  resolved: 'secondary',
-  archived: 'outline',
+const statusColors: Record<string, string> = {
+  active: 'bg-success-muted text-success border-success/20',
+  handoff: 'bg-warning-muted text-warning border-warning/20',
+  resolved: 'bg-surface-2 text-muted border-border',
+  archived: 'bg-surface-2 text-muted border-border',
 };
 
 export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewProps) {
@@ -59,12 +59,14 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
 
   if (!conversationId) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-wa-hover">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-wa-green/10">
-          <Bot className="h-8 w-8 text-wa-green" />
+      <div className="flex flex-1 flex-col items-center justify-center bg-surface">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-2 border border-border">
+          <Bot className="h-8 w-8 text-muted" />
         </div>
-        <h2 className="text-xl font-light text-wa-text-primary">Loomi Dashboard</h2>
-        <p className="mt-2 text-sm text-wa-text-secondary">
+        <h2 className="text-xl font-semibold text-foreground">
+          <span className="font-mono">loomi_</span>
+        </h2>
+        <p className="mt-2 text-sm text-muted">
           Selecciona una conversación para ver los mensajes
         </p>
       </div>
@@ -73,8 +75,16 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-wa-chat-bg-light">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-wa-green border-t-transparent" />
+      <div className="flex flex-1 items-center justify-center bg-background">
+        <div className="flex gap-1">
+          {[0, 0.2, 0.4].map((delay) => (
+            <div
+              key={delay}
+              className="w-2 h-2 rounded-full bg-terminal-green animate-pulse"
+              style={{ animationDelay: `${delay}s` }}
+            />
+          ))}
+        </div>
       </div>
     );
   }
@@ -85,35 +95,35 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
   return (
     <div className="flex flex-1 flex-col">
       {/* Chat Header */}
-      <div className="flex h-14 items-center justify-between border-b border-wa-border bg-wa-hover px-2 md:px-4">
+      <div className="flex h-14 items-center justify-between border-b border-border bg-surface-2 px-2 md:px-4">
         <div className="flex items-center gap-2 md:gap-3 min-w-0">
           {onBack && (
-            <button onClick={onBack} className="flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-wa-text-secondary hover:bg-wa-border">
+            <button onClick={onBack} className="flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-foreground transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wa-teal text-white">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 border border-border text-foreground">
             <UserRound className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-medium text-wa-text-primary">
+            <p className="text-sm font-medium text-foreground">
               {conversation?.contact_name || conversation?.phone_number}
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-wa-text-secondary">
+              <span className="text-xs text-muted font-mono">
                 {conversation?.phone_number}
               </span>
               {conversation?.status && (
-                <Badge variant={statusVariants[conversation.status]} className="text-[10px] px-1.5 py-0">
+                <span className={`inline-flex items-center px-1.5 py-0 text-[10px] font-medium rounded-lg border ${statusColors[conversation.status]}`}>
                   {statusLabels[conversation.status]}
-                </Badge>
+                </span>
               )}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {isHandoff && (
-            <Button variant='outline' size='sm' onClick={handleReturnToBot} className='text-xs'>
+            <Button variant='outline' size='sm' onClick={handleReturnToBot} className='text-xs rounded-xl'>
               <Bot className='mr-1.5 h-3.5 w-3.5' />
               Devolver al bot
             </Button>
@@ -123,7 +133,7 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
               variant="outline"
               size="sm"
               onClick={handleTakeOver}
-              className="text-xs"
+              className="text-xs rounded-xl"
             >
               <HandMetal className="mr-1.5 h-3.5 w-3.5" />
               Tomar control
@@ -131,29 +141,29 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
           )}
           <button
             onClick={onToggleSidebar}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-wa-text-secondary transition-colors hover:bg-wa-border"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface hover:text-foreground"
           >
             <Info className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* AI Active Banner */}
+      {/* Status Banners */}
       {isActive && (
-        <div className="flex items-center justify-center gap-2 bg-wa-green/10 py-1.5 text-xs text-wa-dark-header">
+        <div className="flex items-center justify-center gap-2 bg-success-muted py-1.5 text-xs text-success border-b border-success/20">
           <Bot className="h-3.5 w-3.5" />
-          Loomi está respondiendo
+          <span className="font-mono">loomi_</span> está respondiendo
         </div>
       )}
       {isHandoff && (
-        <div className='flex items-center justify-center gap-2 bg-yellow-50 py-1.5 text-xs text-yellow-700 border-b border-yellow-200'>
-          <HandMetal className='h-3.5 w-3.5' />
+        <div className="flex items-center justify-center gap-2 bg-warning-muted py-1.5 text-xs text-warning border-b border-warning/20">
+          <HandMetal className="h-3.5 w-3.5" />
           Modo manual — el bot está pausado
         </div>
       )}
 
       {/* Messages */}
-      <div className="wa-chat-bg flex-1 overflow-y-auto px-3 md:px-12 py-4">
+      <div className="flex-1 overflow-y-auto bg-background px-3 md:px-12 py-4">
         {messages.map((msg, idx) => (
           <MessageBubble
             key={msg.id}
@@ -166,7 +176,7 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
         <div ref={bottomRef} />
       </div>
 
-      {/* Chat Input (always shown) */}
+      {/* Chat Input */}
       <ChatInput onSend={handleManualSend} />
     </div>
   );

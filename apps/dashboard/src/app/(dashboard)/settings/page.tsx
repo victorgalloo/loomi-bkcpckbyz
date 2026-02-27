@@ -70,10 +70,10 @@ function ProductsSettings() {
   return (
     <div className="space-y-4">
       {products.map((product, i) => (
-        <div key={i} className="rounded-lg border border-wa-border p-4">
+        <div key={i} className="rounded-lg border border-border p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-sm font-medium text-wa-text-secondary">Producto {i + 1}</span>
-            <button onClick={() => removeProduct(i)} className="text-wa-text-secondary hover:text-red-500">
+            <span className="text-sm font-medium text-muted">Producto {i + 1}</span>
+            <button onClick={() => removeProduct(i)} className="text-muted hover:text-error">
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
@@ -156,10 +156,10 @@ function FAQSettings() {
   return (
     <div className="space-y-4">
       {faqs.map((faq, i) => (
-        <div key={i} className="rounded-lg border border-wa-border p-4">
+        <div key={i} className="rounded-lg border border-border p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-sm font-medium text-wa-text-secondary">Pregunta {i + 1}</span>
-            <button onClick={() => removeFaq(i)} className="text-wa-text-secondary hover:text-red-500">
+            <span className="text-sm font-medium text-muted">Pregunta {i + 1}</span>
+            <button onClick={() => removeFaq(i)} className="text-muted hover:text-error">
               <Trash2 className="h-4 w-4" />
             </button>
           </div>

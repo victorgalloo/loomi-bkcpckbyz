@@ -51,12 +51,12 @@ export function QuickRepliesSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-wa-surface p-2">
-          <Zap className="h-5 w-5 text-[#25D366]" />
+        <div className="rounded-lg bg-surface p-2">
+          <Zap className="h-5 w-5 text-accent-green" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-wa-text-primary">Respuestas rápidas</h3>
-          <p className="text-xs text-wa-text-secondary mt-0.5">
+          <h3 className="text-sm font-semibold text-foreground">Respuestas rápidas</h3>
+          <p className="text-xs text-muted mt-0.5">
             Plantillas de respuesta que puedes usar rápidamente durante el chat
           </p>
         </div>
@@ -64,7 +64,7 @@ export function QuickRepliesSettings() {
 
       <div className="space-y-4">
         {replies.map((reply) => (
-          <div key={reply.id} className="rounded-lg border border-wa-border p-3 space-y-2">
+          <div key={reply.id} className="rounded-lg border border-border p-3 space-y-2">
             <div className="flex items-center gap-2">
               <Input
                 value={reply.title}
@@ -74,7 +74,7 @@ export function QuickRepliesSettings() {
               />
               <button
                 onClick={() => removeReply(reply.id)}
-                className="text-red-400 hover:text-red-600 p-1"
+                className="text-red-400 hover:text-error p-1"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

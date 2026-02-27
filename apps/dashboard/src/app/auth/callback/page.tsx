@@ -57,37 +57,37 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F0F2F5] p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-background p-8 text-center shadow-sm">
         {status === 'loading' && (
           <>
-            <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#25D366]" />
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">{message}</h2>
-            <p className="mt-1 text-sm text-[#667781]">Solo un momento</p>
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-accent-green" />
+            <h2 className="mt-4 text-lg font-bold text-foreground">{message}</h2>
+            <p className="mt-1 text-sm text-muted">Solo un momento</p>
           </>
         )}
         {status === 'success' && (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#DCF8C6]">
-              <CheckCircle2 className="h-8 w-8 text-[#25D366]" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-foreground">
+              <CheckCircle2 className="h-8 w-8 text-accent-green" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">{message}</h2>
+            <h2 className="mt-4 text-lg font-bold text-foreground">{message}</h2>
           </>
         )}
         {status === 'error' && (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
-              <XCircle className="h-8 w-8 text-red-500" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-error-muted">
+              <XCircle className="h-8 w-8 text-error" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">Error de confirmación</h2>
-            <p className="mt-1 text-sm text-[#667781]">El enlace puede haber expirado o ya fue usado</p>
+            <h2 className="mt-4 text-lg font-bold text-foreground">Error de confirmación</h2>
+            <p className="mt-1 text-sm text-muted">El enlace puede haber expirado o ya fue usado</p>
             <div className="mt-4 space-y-2">
               <button onClick={() => router.push('/login')}
-                className="w-full rounded-xl bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#128C7E]">
+                className="w-full rounded-xl bg-accent-green px-6 py-2.5 text-sm font-semibold text-background hover:bg-surface-2">
                 Ir a iniciar sesión
               </button>
               <button onClick={() => router.push('/signup')}
-                className="w-full rounded-xl border border-wa-border px-6 py-2.5 text-sm font-semibold text-wa-text-secondary hover:bg-wa-hover">
+                className="w-full rounded-xl border border-border px-6 py-2.5 text-sm font-semibold text-muted hover:bg-surface">
                 Crear nueva cuenta
               </button>
             </div>

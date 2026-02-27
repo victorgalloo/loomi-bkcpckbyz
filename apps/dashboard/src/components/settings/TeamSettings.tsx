@@ -24,9 +24,9 @@ interface Invite {
 }
 
 const ROLE_CONFIG: Record<string, { label: string; icon: any; color: string; desc: string }> = {
-  admin: { label: 'Admin', icon: Shield, color: 'text-red-600 bg-red-50', desc: 'Acceso total' },
-  agent: { label: 'Agente', icon: UserCog, color: 'text-blue-600 bg-blue-50', desc: 'Chat + leads' },
-  viewer: { label: 'Viewer', icon: Eye, color: 'text-gray-600 bg-gray-50', desc: 'Solo lectura' },
+  admin: { label: 'Admin', icon: Shield, color: 'text-error bg-error-muted', desc: 'Acceso total' },
+  agent: { label: 'Agente', icon: UserCog, color: 'text-info bg-info-muted', desc: 'Chat + leads' },
+  viewer: { label: 'Viewer', icon: Eye, color: 'text-muted bg-surface', desc: 'Solo lectura' },
 };
 
 export function TeamSettings() {
@@ -88,12 +88,12 @@ export function TeamSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-wa-surface p-2">
-          <Users className="h-5 w-5 text-[#25D366]" />
+        <div className="rounded-lg bg-surface p-2">
+          <Users className="h-5 w-5 text-accent-green" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-wa-text-primary">Equipo</h3>
-          <p className="text-xs text-wa-text-secondary mt-0.5">
+          <h3 className="text-sm font-semibold text-foreground">Equipo</h3>
+          <p className="text-xs text-muted mt-0.5">
             Invita agentes para que manejen conversaciones y leads
           </p>
         </div>
@@ -111,7 +111,7 @@ export function TeamSettings() {
         <select
           value={inviteRole}
           onChange={e => setInviteRole(e.target.value)}
-          className="rounded-md border border-wa-border bg-white px-2 py-1 text-sm h-9"
+          className="rounded-md border border-border bg-background px-2 py-1 text-sm h-9"
         >
           <option value="agent">Agente</option>
           <option value="admin">Admin</option>
@@ -126,16 +126,16 @@ export function TeamSettings() {
       {/* Pending invites */}
       {invites.length > 0 && (
         <div>
-          <h4 className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wider">Invitaciones pendientes</h4>
+          <h4 className="mb-2 text-xs font-semibold text-muted uppercase tracking-wider">Invitaciones pendientes</h4>
           <div className="space-y-1.5">
             {invites.map(inv => (
-              <div key={inv.id} className="flex items-center justify-between rounded-lg border border-dashed border-wa-border p-2.5">
+              <div key={inv.id} className="flex items-center justify-between rounded-lg border border-dashed border-border p-2.5">
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-wa-text-secondary" />
-                  <span className="text-sm text-wa-text-primary">{inv.email}</span>
+                  <Mail className="h-4 w-4 text-muted" />
+                  <span className="text-sm text-foreground">{inv.email}</span>
                   <RoleBadge role={inv.role} />
                 </div>
-                <button onClick={() => revokeInvite(inv.id)} className="text-red-400 hover:text-red-600">
+                <button onClick={() => revokeInvite(inv.id)} className="text-red-400 hover:text-error">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -146,35 +146,35 @@ export function TeamSettings() {
 
       {/* Members */}
       <div>
-        <h4 className="mb-2 text-xs font-semibold text-wa-text-secondary uppercase tracking-wider">Miembros ({members.length})</h4>
+        <h4 className="mb-2 text-xs font-semibold text-muted uppercase tracking-wider">Miembros ({members.length})</h4>
         {loading ? (
           <div className="space-y-2">
-            {[1, 2].map(i => <div key={i} className="h-14 animate-pulse rounded-lg bg-gray-100" />)}
+            {[1, 2].map(i => <div key={i} className="h-14 animate-pulse rounded-lg bg-surface" />)}
           </div>
         ) : (
           <div className="space-y-1.5">
             {members.map(member => (
-              <div key={member.id} className="flex items-center justify-between rounded-lg border border-wa-border p-3">
+              <div key={member.id} className="flex items-center justify-between rounded-lg border border-border p-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366]/10 text-sm font-semibold text-[#25D366]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-green/10 text-sm font-semibold text-accent-green">
                     {(member.full_name || member.email).charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-wa-text-primary">{member.full_name || member.email}</p>
-                    <p className="text-xs text-wa-text-secondary">{member.email}</p>
+                    <p className="text-sm font-medium text-foreground">{member.full_name || member.email}</p>
+                    <p className="text-xs text-muted">{member.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <select
                     value={member.role}
                     onChange={e => changeRole(member.id, e.target.value)}
-                    className="rounded-md border border-wa-border bg-white px-2 py-1 text-xs"
+                    className="rounded-md border border-border bg-background px-2 py-1 text-xs"
                   >
                     <option value="admin">Admin</option>
                     <option value="agent">Agente</option>
                     <option value="viewer">Viewer</option>
                   </select>
-                  <button onClick={() => removeMember(member.id)} className="text-red-400 hover:text-red-600 p-1">
+                  <button onClick={() => removeMember(member.id)} className="text-red-400 hover:text-error p-1">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>

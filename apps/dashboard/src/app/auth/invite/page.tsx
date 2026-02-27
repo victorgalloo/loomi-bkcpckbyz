@@ -42,48 +42,48 @@ function InviteContent() {
   }, [token, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F0F2F5] p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-background p-8 text-center shadow-sm">
         {status === 'checking' || status === 'accepting' ? (
           <>
-            <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#25D366]" />
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">Procesando invitación...</h2>
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-accent-green" />
+            <h2 className="mt-4 text-lg font-bold text-foreground">Procesando invitación...</h2>
           </>
         ) : status === 'login_needed' ? (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366]/10 mb-4">
-              <Users className="h-8 w-8 text-[#25D366]" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10 mb-4">
+              <Users className="h-8 w-8 text-accent-green" />
             </div>
-            <h2 className="text-lg font-bold text-[#111B21]">Invitación de equipo</h2>
-            <p className="mt-2 text-sm text-[#667781]">Inicia sesión o crea una cuenta para unirte al equipo</p>
+            <h2 className="text-lg font-bold text-foreground">Invitación de equipo</h2>
+            <p className="mt-2 text-sm text-muted">Inicia sesión o crea una cuenta para unirte al equipo</p>
             <div className="mt-6 space-y-2">
               <button onClick={() => router.push(`/login?next=/auth/invite?token=${token}`)}
-                className="w-full rounded-xl bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#128C7E]">
+                className="w-full rounded-xl bg-accent-green px-6 py-2.5 text-sm font-semibold text-background hover:bg-surface-2">
                 Iniciar sesión
               </button>
               <button onClick={() => router.push(`/signup?next=/auth/invite?token=${token}`)}
-                className="w-full rounded-xl border border-wa-border px-6 py-2.5 text-sm font-semibold text-wa-text-secondary hover:bg-wa-hover">
+                className="w-full rounded-xl border border-border px-6 py-2.5 text-sm font-semibold text-muted hover:bg-surface">
                 Crear cuenta
               </button>
             </div>
           </>
         ) : status === 'success' ? (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#DCF8C6]">
-              <CheckCircle2 className="h-8 w-8 text-[#25D366]" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-foreground">
+              <CheckCircle2 className="h-8 w-8 text-accent-green" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">¡Te uniste al equipo!</h2>
-            <p className="mt-1 text-sm text-[#667781]">Redirigiendo al dashboard...</p>
+            <h2 className="mt-4 text-lg font-bold text-foreground">¡Te uniste al equipo!</h2>
+            <p className="mt-1 text-sm text-muted">Redirigiendo al dashboard...</p>
           </>
         ) : (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
-              <XCircle className="h-8 w-8 text-red-500" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-error-muted">
+              <XCircle className="h-8 w-8 text-error" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-[#111B21]">Invitación no válida</h2>
-            <p className="mt-1 text-sm text-[#667781]">{errorMsg}</p>
+            <h2 className="mt-4 text-lg font-bold text-foreground">Invitación no válida</h2>
+            <p className="mt-1 text-sm text-muted">{errorMsg}</p>
             <button onClick={() => router.push('/login')}
-              className="mt-4 rounded-xl bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#128C7E]">
+              className="mt-4 rounded-xl bg-accent-green px-6 py-2.5 text-sm font-semibold text-background hover:bg-surface-2">
               Ir a iniciar sesión
             </button>
           </>

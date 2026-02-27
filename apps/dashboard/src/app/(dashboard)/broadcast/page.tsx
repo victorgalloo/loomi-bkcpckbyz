@@ -45,11 +45,11 @@ export default function BroadcastPage() {
         <div className="mx-auto max-w-xl space-y-6">
           {/* Icon */}
           <div className="flex flex-col items-center gap-2 py-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366]/10">
-              <Megaphone className="h-8 w-8 text-[#25D366]" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10">
+              <Megaphone className="h-8 w-8 text-accent-green" />
             </div>
-            <h3 className="text-lg font-medium text-wa-text-primary">Enviar mensaje masivo</h3>
-            <p className="text-sm text-wa-text-secondary text-center">
+            <h3 className="text-lg font-medium text-foreground">Enviar mensaje masivo</h3>
+            <p className="text-sm text-muted text-center">
               Envía un mensaje a múltiples contactos por WhatsApp
             </p>
           </div>
@@ -64,7 +64,7 @@ export default function BroadcastPage() {
               rows={5}
               className="mt-1.5 resize-none"
             />
-            <p className="mt-1 text-xs text-wa-text-secondary">{message.length} caracteres</p>
+            <p className="mt-1 text-xs text-muted">{message.length} caracteres</p>
           </div>
 
           {/* Filter */}
@@ -75,7 +75,7 @@ export default function BroadcastPage() {
                 <label
                   key={f.value}
                   className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                    filter === f.value ? 'border-[#25D366] bg-[#25D366]/5' : 'border-wa-border hover:bg-wa-hover'
+                    filter === f.value ? 'border-accent-green bg-accent-green/5' : 'border-border hover:bg-surface'
                   }`}
                 >
                   <input
@@ -84,11 +84,11 @@ export default function BroadcastPage() {
                     value={f.value}
                     checked={filter === f.value}
                     onChange={() => setFilter(f.value)}
-                    className="accent-[#25D366]"
+                    className="accent-accent-green"
                   />
                   <div>
-                    <p className="text-sm font-medium text-wa-text-primary">{f.label}</p>
-                    <p className="text-xs text-wa-text-secondary">{f.desc}</p>
+                    <p className="text-sm font-medium text-foreground">{f.label}</p>
+                    <p className="text-xs text-muted">{f.desc}</p>
                   </div>
                 </label>
               ))}
@@ -108,16 +108,16 @@ export default function BroadcastPage() {
 
           {/* Result */}
           {result && (
-            <div className="rounded-lg border border-wa-border bg-white p-4">
-              <h4 className="font-medium text-wa-text-primary mb-2">Resultado</h4>
+            <div className="rounded-lg border border-border bg-background p-4">
+              <h4 className="font-medium text-foreground mb-2">Resultado</h4>
               <div className="flex gap-4">
                 <div className="flex items-center gap-1.5 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                  <CheckCircle2 className="h-4 w-4 text-accent-green" />
                   <span>{result.sent} enviados</span>
                 </div>
                 {result.failed > 0 && (
                   <div className="flex items-center gap-1.5 text-sm">
-                    <XCircle className="h-4 w-4 text-red-500" />
+                    <XCircle className="h-4 w-4 text-error" />
                     <span>{result.failed} fallidos</span>
                   </div>
                 )}

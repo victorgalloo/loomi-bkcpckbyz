@@ -48,24 +48,24 @@ interface AIPerformance {
 
 function StatCard({ icon: Icon, label, value, suffix }: { icon: any; label: string; value: number | string; suffix?: string }) {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-wa-border bg-white p-4 shadow-sm">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#25D366]/10">
-        <Icon className="h-6 w-6 text-[#25D366]" />
+    <div className="flex items-center gap-4 rounded-xl border border-border bg-background p-4 shadow-sm">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-green/10">
+        <Icon className="h-6 w-6 text-accent-green" />
       </div>
       <div>
-        <p className="text-2xl font-bold text-wa-text-primary">{value}{suffix}</p>
-        <p className="text-sm text-wa-text-secondary">{label}</p>
+        <p className="text-2xl font-bold text-foreground">{value}{suffix}</p>
+        <p className="text-sm text-muted">{label}</p>
       </div>
     </div>
   );
 }
 
 function SkeletonCard() {
-  return <div className="h-24 animate-pulse rounded-xl bg-gray-200" />;
+  return <div className="h-24 animate-pulse rounded-xl bg-surface-2" />;
 }
 
 function SkeletonChart() {
-  return <div className="h-[300px] animate-pulse rounded-xl bg-gray-200" />;
+  return <div className="h-[300px] animate-pulse rounded-xl bg-surface-2" />;
 }
 
 export default function AnalyticsPage() {
@@ -106,8 +106,8 @@ export default function AnalyticsPage() {
         {/* Charts */}
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Conversations by Day */}
-          <div className="rounded-xl border border-wa-border bg-white p-4 shadow-sm">
-            <h3 className="mb-4 text-sm font-semibold text-wa-text-primary">Conversaciones últimos 30 días</h3>
+          <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
+            <h3 className="mb-4 text-sm font-semibold text-foreground">Conversaciones últimos 30 días</h3>
             {loading ? <SkeletonChart /> : (
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={data?.conversations_by_day ?? []}>
@@ -122,8 +122,8 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Leads by Status */}
-          <div className="rounded-xl border border-wa-border bg-white p-4 shadow-sm">
-            <h3 className="mb-4 text-sm font-semibold text-wa-text-primary">Leads por estado</h3>
+          <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
+            <h3 className="mb-4 text-sm font-semibold text-foreground">Leads por estado</h3>
             {loading ? <SkeletonChart /> : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={(data?.leads_by_status ?? []).map(d => ({ ...d, label: STATUS_LABELS[d.status] || d.status }))}>
@@ -139,13 +139,13 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Conversion Funnel */}
-        <div className="rounded-xl border border-wa-border bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-wa-text-primary">Embudo de conversión</h3>
+            <h3 className="text-sm font-semibold text-foreground">Embudo de conversión</h3>
             {funnel && (
               <div className="flex gap-4 text-xs">
-                <span className="text-[#25D366] font-semibold">{funnel.conversion_rate}% conversión</span>
-                <span className="text-red-500 font-semibold">{funnel.lost_rate}% pérdida</span>
+                <span className="text-accent-green font-semibold">{funnel.conversion_rate}% conversión</span>
+                <span className="text-error font-semibold">{funnel.lost_rate}% pérdida</span>
               </div>
             )}
           </div>
@@ -156,10 +156,10 @@ export default function AnalyticsPage() {
                 const width = Math.max((stage.count / maxCount) * 100, 8);
                 return (
                   <div key={stage.stage} className="flex items-center gap-3">
-                    <span className="w-28 text-xs text-wa-text-secondary text-right">{stage.label}</span>
-                    <div className="flex-1 h-8 bg-gray-50 rounded-lg overflow-hidden">
+                    <span className="w-28 text-xs text-muted text-right">{stage.label}</span>
+                    <div className="flex-1 h-8 bg-surface rounded-lg overflow-hidden">
                       <div
-                        className="h-full rounded-lg flex items-center px-3 text-xs font-semibold text-white transition-all"
+                        className="h-full rounded-lg flex items-center px-3 text-xs font-semibold text-background transition-all"
                         style={{ width: `${width}%`, backgroundColor: FUNNEL_COLORS[i] || FUNNEL_COLORS[0] }}
                       >
                         {stage.count}
@@ -173,8 +173,8 @@ export default function AnalyticsPage() {
         </div>
 
         {/* AI Performance */}
-        <div className="rounded-xl border border-wa-border bg-white p-4 shadow-sm">
-          <h3 className="mb-4 text-sm font-semibold text-wa-text-primary">Rendimiento del AI</h3>
+        <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
+          <h3 className="mb-4 text-sm font-semibold text-foreground">Rendimiento del AI</h3>
           {loading ? (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />

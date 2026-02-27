@@ -1,35 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('loomi-theme');
-    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      setDark(true);
-      document.documentElement.classList.add('dark');
-    }
-  }, []);
-
   const toggle = () => {
-    setDark(prev => {
-      const next = !prev;
-      document.documentElement.classList.toggle('dark', next);
-      localStorage.setItem('loomi-theme', next ? 'dark' : 'light');
-      return next;
-    });
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('loomi-theme', next);
   };
 
   return (
     <button
       onClick={toggle}
-      className="flex h-8 w-8 items-center justify-center rounded-lg text-wa-text-secondary hover:bg-wa-hover dark:text-gray-400 dark:hover:bg-[#2A3942]"
-      title={dark ? 'Modo claro' : 'Modo oscuro'}
+      className="p-2 rounded-full bg-surface-2 hover:bg-border transition-colors"
+      title="Cambiar tema"
     >
-      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      <Sun className="h-4 w-4 text-foreground hidden [html[data-theme=dark]_&]:block" />
+      <Moon className="h-4 w-4 text-foreground block [html[data-theme=dark]_&]:hidden" />
     </button>
   );
 }

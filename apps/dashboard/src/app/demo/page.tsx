@@ -135,26 +135,26 @@ export default function DemoPage() {
   const showSuggestions = messages.length <= 1 && !sending;
 
   return (
-    <div className="flex h-screen flex-col bg-white">
+    <div className="flex h-screen flex-col bg-background">
 
       {/* Navbar */}
-      <nav className="flex items-center justify-between border-b border-gray-100 px-4 py-3 md:px-8">
+      <nav className="flex items-center justify-between border-b border-border px-4 py-3 md:px-8">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#25D366]">
-            <Bot className="h-4 w-4 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-green">
+            <Bot className="h-4 w-4 text-background" />
           </div>
-          <span className="text-lg font-bold text-[#111B21]">Loomi</span>
+          <span className="text-lg font-bold text-foreground">Loomi</span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => { setAuthMode('login'); setShowAuth(true); }}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-[#111B21] hover:bg-gray-50 transition-colors"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-foreground hover:bg-surface transition-colors"
           >
             Iniciar sesión
           </button>
           <button
             onClick={() => { setAuthMode('signup'); setShowAuth(true); }}
-            className="rounded-lg bg-[#25D366] px-4 py-2 text-sm font-medium text-white hover:bg-[#128C7E] transition-colors"
+            className="rounded-lg bg-accent-green px-4 py-2 text-sm font-medium text-background hover:bg-surface-2 transition-colors"
           >
             Crear cuenta gratis
           </button>
@@ -167,36 +167,36 @@ export default function DemoPage() {
         {/* Left side — Hero + Features (hidden on mobile) */}
         <div className="hidden lg:flex lg:w-[45%] flex-col justify-center px-12 xl:px-16">
           <div className="max-w-md">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#DCF8C6] px-3 py-1 text-xs font-medium text-[#075E54]">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-surface-2">
               <Sparkles className="h-3 w-3" />
               Agente de ventas con IA
             </div>
-            <h1 className="text-4xl font-bold leading-tight text-[#111B21] xl:text-5xl">
+            <h1 className="text-4xl font-bold leading-tight text-foreground xl:text-5xl">
               Tu vendedor en WhatsApp.
               <br />
-              <span className="text-[#25D366]">24/7.</span>
+              <span className="text-accent-green">24/7.</span>
             </h1>
-            <p className="mt-4 text-lg text-[#667781] leading-relaxed">
+            <p className="mt-4 text-lg text-muted leading-relaxed">
               Conecta tu WhatsApp, configura tus productos y deja que la IA responda, califique leads y cierre ventas automáticamente.
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-4">
               {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-xl bg-gray-50 p-3">
-                  <f.icon className="mb-1.5 h-5 w-5 text-[#25D366]" />
-                  <h3 className="text-sm font-semibold text-[#111B21]">{f.title}</h3>
-                  <p className="mt-0.5 text-xs text-[#667781]">{f.desc}</p>
+                <div key={f.title} className="rounded-xl bg-surface p-3">
+                  <f.icon className="mb-1.5 h-5 w-5 text-accent-green" />
+                  <h3 className="text-sm font-semibold text-foreground">{f.title}</h3>
+                  <p className="mt-0.5 text-xs text-muted">{f.desc}</p>
                 </div>
               ))}
             </div>
 
             <button
               onClick={() => { setAuthMode('signup'); setShowAuth(true); }}
-              className="mt-8 flex items-center gap-2 rounded-xl bg-[#25D366] px-6 py-3 text-base font-semibold text-white shadow-lg shadow-[#25D366]/25 hover:bg-[#128C7E] transition-all"
+              className="mt-8 flex items-center gap-2 rounded-xl bg-accent-green px-6 py-3 text-base font-semibold text-background shadow-lg shadow-accent-green/25 hover:bg-surface-2 transition-all"
             >
               Empieza gratis <ArrowRight className="h-5 w-5" />
             </button>
-            <p className="mt-2 text-xs text-[#667781]">No necesitas tarjeta de crédito</p>
+            <p className="mt-2 text-xs text-muted">No necesitas tarjeta de crédito</p>
           </div>
         </div>
 
@@ -204,28 +204,28 @@ export default function DemoPage() {
         <div className="flex flex-1 flex-col lg:w-[55%] lg:py-6 lg:pr-8">
 
           {/* Mobile hero (visible only on small screens) */}
-          <div className="lg:hidden bg-gradient-to-b from-[#075E54] to-[#128C7E] px-4 py-5 text-center">
-            <h1 className="text-xl font-bold text-white">Tu vendedor en WhatsApp. <span className="text-[#DCF8C6]">24/7.</span></h1>
-            <p className="mt-1 text-sm text-white/80">Prueba el demo — así atiende a tus clientes</p>
+          <div className="lg:hidden bg-gradient-to-b from-surface-2 to-surface-2 px-4 py-5 text-center">
+            <h1 className="text-xl font-bold text-background">Tu vendedor en WhatsApp. <span className="text-foreground">24/7.</span></h1>
+            <p className="mt-1 text-sm text-background/80">Prueba el demo — así atiende a tus clientes</p>
           </div>
 
           {/* Chat container */}
-          <div className="flex flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-gray-200 lg:shadow-2xl">
+          <div className="flex flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-border lg:shadow-2xl">
 
             {/* Chat header */}
-            <div className="flex items-center justify-between bg-[#075E54] px-4 py-2.5 lg:rounded-t-2xl">
+            <div className="flex items-center justify-between bg-surface-2 px-4 py-2.5 lg:rounded-t-2xl">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366]">
-                  <Bot className="h-4 w-4 text-white" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-green">
+                  <Bot className="h-4 w-4 text-background" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-white">Loomi Demo</p>
-                  <p className="text-[10px] text-white/60 flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#25D366]" /> en línea
+                  <p className="text-sm font-medium text-background">Loomi Demo</p>
+                  <p className="text-[10px] text-background/60 flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent-green" /> en línea
                   </p>
                 </div>
               </div>
-              <button onClick={handleReset} className="rounded-full p-2 text-white/50 hover:bg-white/10 hover:text-white">
+              <button onClick={handleReset} className="rounded-full p-2 text-background/50 hover:bg-background/10 hover:text-background">
                 <RotateCcw className="h-4 w-4" />
               </button>
             </div>
@@ -238,12 +238,12 @@ export default function DemoPage() {
             </div>
 
             {/* Messages */}
-            <div className="wa-chat-bg flex-1 overflow-y-auto px-3 py-3">
+            <div className="bg-background flex-1 overflow-y-auto px-3 py-3">
               {messages.map((msg) => (
                 <div key={msg.id} className={`flex mb-1.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`relative max-w-[85%] rounded-lg px-3 py-2 text-[14px] leading-[19px] shadow-sm ${msg.role === 'user' ? 'bg-[#DCF8C6]' : 'bg-white'}`}>
-                    <p className="whitespace-pre-wrap break-words text-[#111B21]">{msg.content}</p>
-                    <span className="mt-0.5 flex justify-end text-[10px] text-[#667781]">
+                  <div className={`relative max-w-[85%] rounded-lg px-3 py-2 text-[14px] leading-[19px] shadow-sm ${msg.role === 'user' ? 'bg-foreground' : 'bg-background'}`}>
+                    <p className="whitespace-pre-wrap break-words text-foreground">{msg.content}</p>
+                    <span className="mt-0.5 flex justify-end text-[10px] text-muted">
                       {new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -251,11 +251,11 @@ export default function DemoPage() {
               ))}
               {sending && (
                 <div className="flex justify-start mb-1.5">
-                  <div className="rounded-lg bg-white px-4 py-3 shadow-sm">
+                  <div className="rounded-lg bg-background px-4 py-3 shadow-sm">
                     <div className="flex gap-1">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[#667781]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[#667781] [animation-delay:150ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[#667781] [animation-delay:300ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-muted" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:150ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:300ms]" />
                     </div>
                   </div>
                 </div>
@@ -264,7 +264,7 @@ export default function DemoPage() {
                 <div className="mt-3 flex flex-wrap gap-2 justify-center">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} onClick={() => sendMessage(s)}
-                      className="rounded-full border border-[#25D366]/50 bg-white px-3 py-1.5 text-xs font-medium text-[#075E54] shadow-sm hover:bg-[#DCF8C6] transition-colors">
+                      className="rounded-full border border-accent-green/50 bg-background px-3 py-1.5 text-xs font-medium text-surface-2 shadow-sm hover:bg-foreground transition-colors">
                       {s}
                     </button>
                   ))}
@@ -275,31 +275,31 @@ export default function DemoPage() {
 
             {/* CTA in chat */}
             {messages.length >= 3 && (
-              <div className="bg-gradient-to-r from-[#075E54] to-[#128C7E] px-3 py-2">
+              <div className="bg-gradient-to-r from-surface-2 to-surface-2 px-3 py-2">
                 <button onClick={() => { setAuthMode('signup'); setShowAuth(true); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-sm font-semibold text-[#075E54] shadow-sm hover:bg-gray-50 transition-colors">
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-background py-2.5 text-sm font-semibold text-surface-2 shadow-sm hover:bg-surface transition-colors">
                   Crea tu agente gratis <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             )}
 
             {/* Chat input */}
-            <div className="flex items-center gap-2 bg-[#F0F2F5] px-2 py-2 lg:rounded-b-2xl">
+            <div className="flex items-center gap-2 bg-surface px-2 py-2 lg:rounded-b-2xl">
               <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && sendMessage(input)}
                 placeholder="Escribe un mensaje..." disabled={sending}
-                className="flex-1 rounded-full bg-white px-4 py-2.5 text-sm text-[#111B21] placeholder:text-[#667781] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                className="flex-1 rounded-full bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent-green" />
               <button onClick={() => sendMessage(input)} disabled={sending || !input.trim()}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white active:scale-95 transition-all disabled:opacity-40">
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-green text-background active:scale-95 transition-all disabled:opacity-40">
                 <SendHorizontal className="h-5 w-5" />
               </button>
             </div>
           </div>
 
           {/* Mobile CTA below chat */}
-          <div className="lg:hidden px-4 py-3 bg-white border-t border-gray-100">
+          <div className="lg:hidden px-4 py-3 bg-background border-t border-border">
             <button onClick={() => { setAuthMode('signup'); setShowAuth(true); }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-sm font-semibold text-white shadow-lg shadow-[#25D366]/25 hover:bg-[#128C7E] transition-all">
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-green py-3 text-sm font-semibold text-background shadow-lg shadow-accent-green/25 hover:bg-surface-2 transition-all">
               Crea tu agente gratis <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -309,30 +309,30 @@ export default function DemoPage() {
       {/* Promo Notification Toast */}
       {showPromo && !promoDismissed && !showAuth && (
         <div className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-sm animate-in slide-in-from-bottom fade-in duration-500 md:left-auto md:right-6 md:bottom-6">
-          <div className="relative overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-100">
+          <div className="relative overflow-hidden rounded-2xl bg-background shadow-2xl border border-border">
             {/* Accent bar */}
-            <div className="h-1 bg-gradient-to-r from-[#25D366] to-[#128C7E]" />
+            <div className="h-1 bg-gradient-to-r from-accent-green to-surface-2" />
             <button onClick={() => { setShowPromo(false); setPromoDismissed(true); }}
-              className="absolute right-2 top-3 rounded-full p-1 text-[#667781] hover:bg-gray-100">
+              className="absolute right-2 top-3 rounded-full p-1 text-muted hover:bg-surface">
               <X className="h-4 w-4" />
             </button>
             <div className="p-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCF8C6]">
-                  <Sparkles className="h-5 w-5 text-[#075E54]" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-foreground">
+                  <Sparkles className="h-5 w-5 text-surface-2" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-[#111B21]">
+                  <p className="text-sm font-bold text-foreground">
                     14 días gratis 🎉
                   </p>
-                  <p className="mt-0.5 text-xs text-[#667781] leading-relaxed">
+                  <p className="mt-0.5 text-xs text-muted leading-relaxed">
                     Prueba Loomi con tu propio WhatsApp. Sin tarjeta, sin compromiso.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => { setShowPromo(false); setPromoDismissed(true); setAuthMode('signup'); setShowAuth(true); }}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#25D366] py-2.5 text-sm font-semibold text-white hover:bg-[#128C7E] transition-colors"
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent-green py-2.5 text-sm font-semibold text-background hover:bg-surface-2 transition-colors"
               >
                 Empezar trial gratis <ArrowRight className="h-4 w-4" />
               </button>
@@ -345,37 +345,37 @@ export default function DemoPage() {
       {showAuth && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={(e) => e.target === e.currentTarget && setShowAuth(false)}>
-          <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-200">
+          <div className="relative w-full max-w-sm rounded-2xl bg-background p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-200">
             <button onClick={() => { setShowAuth(false); setConfirmationSent(false); setAuthError(''); }}
-              className="absolute right-4 top-4 rounded-full p-1 text-[#667781] hover:bg-gray-100 hover:text-[#111B21]">
+              className="absolute right-4 top-4 rounded-full p-1 text-muted hover:bg-surface hover:text-foreground">
               <X className="h-5 w-5" />
             </button>
 
             {confirmationSent ? (
               /* ── Email Confirmation Screen ── */
               <div className="py-4 text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#DCF8C6]">
-                  <Mail className="h-8 w-8 text-[#075E54]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-foreground">
+                  <Mail className="h-8 w-8 text-surface-2" />
                 </div>
-                <h2 className="text-xl font-bold text-[#111B21]">Revisa tu correo</h2>
-                <p className="mt-2 text-sm text-[#667781] leading-relaxed">
+                <h2 className="text-xl font-bold text-foreground">Revisa tu correo</h2>
+                <p className="mt-2 text-sm text-muted leading-relaxed">
                   Enviamos un enlace de confirmación a
                 </p>
-                <p className="mt-1 text-sm font-semibold text-[#111B21]">{authEmail}</p>
-                <div className="mt-5 rounded-xl bg-[#F0F2F5] p-4">
+                <p className="mt-1 text-sm font-semibold text-foreground">{authEmail}</p>
+                <div className="mt-5 rounded-xl bg-surface p-4">
                   <div className="flex items-start gap-3 text-left">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#25D366]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-green" />
                     <div>
-                      <p className="text-xs font-medium text-[#111B21]">Haz clic en el enlace del correo</p>
-                      <p className="mt-0.5 text-xs text-[#667781]">Esto confirma tu cuenta y te redirige al dashboard</p>
+                      <p className="text-xs font-medium text-foreground">Haz clic en el enlace del correo</p>
+                      <p className="mt-0.5 text-xs text-muted">Esto confirma tu cuenta y te redirige al dashboard</p>
                     </div>
                   </div>
                 </div>
-                <p className="mt-4 text-xs text-[#667781]">
+                <p className="mt-4 text-xs text-muted">
                   ¿No lo ves? Revisa tu carpeta de spam
                 </p>
                 <button onClick={() => { setConfirmationSent(false); setAuthMode('login'); }}
-                  className="mt-4 text-sm font-medium text-[#25D366] hover:underline">
+                  className="mt-4 text-sm font-medium text-accent-green hover:underline">
                   Ya confirmé, iniciar sesión →
                 </button>
               </div>
@@ -383,13 +383,13 @@ export default function DemoPage() {
               /* ── Login / Signup Form ── */
               <>
                 <div className="mb-6 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#25D366]">
-                    <Bot className="h-6 w-6 text-white" />
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-green">
+                    <Bot className="h-6 w-6 text-background" />
                   </div>
-                  <h2 className="text-xl font-bold text-[#111B21]">
+                  <h2 className="text-xl font-bold text-foreground">
                     {authMode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu agente'}
                   </h2>
-                  <p className="mt-1 text-sm text-[#667781]">
+                  <p className="mt-1 text-sm text-muted">
                     {authMode === 'login' ? 'Inicia sesión en tu cuenta' : 'Empieza a vender por WhatsApp en 2 minutos'}
                   </p>
                 </div>
@@ -397,47 +397,47 @@ export default function DemoPage() {
                 <form onSubmit={handleAuth} className="space-y-3">
                   {authMode === 'signup' && (
                     <div>
-                      <label className="text-xs font-medium text-[#667781]">Nombre</label>
+                      <label className="text-xs font-medium text-muted">Nombre</label>
                       <input value={authName} onChange={(e) => setAuthName(e.target.value)}
                         placeholder="Tu nombre" required={authMode === 'signup'}
-                        className="mt-1 w-full rounded-xl border border-[#E9EDEF] px-3.5 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                        className="mt-1 w-full rounded-xl border border-border px-3.5 py-2.5 text-sm focus:border-accent-green focus:outline-none focus:ring-1 focus:ring-accent-green" />
                     </div>
                   )}
                   <div>
-                    <label className="text-xs font-medium text-[#667781]">Correo electrónico</label>
+                    <label className="text-xs font-medium text-muted">Correo electrónico</label>
                     <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="tu@empresa.com" required
-                      className="mt-1 w-full rounded-xl border border-[#E9EDEF] px-3.5 py-2.5 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                      className="mt-1 w-full rounded-xl border border-border px-3.5 py-2.5 text-sm focus:border-accent-green focus:outline-none focus:ring-1 focus:ring-accent-green" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#667781]">Contraseña</label>
+                    <label className="text-xs font-medium text-muted">Contraseña</label>
                     <div className="relative mt-1">
                       <input type={showPassword ? 'text' : 'password'} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)}
                         placeholder={authMode === 'signup' ? 'Mínimo 6 caracteres' : 'Tu contraseña'} required minLength={6}
-                        className="w-full rounded-xl border border-[#E9EDEF] px-3.5 py-2.5 pr-10 text-sm focus:border-[#25D366] focus:outline-none focus:ring-1 focus:ring-[#25D366]" />
+                        className="w-full rounded-xl border border-border px-3.5 py-2.5 pr-10 text-sm focus:border-accent-green focus:outline-none focus:ring-1 focus:ring-accent-green" />
                       <button type="button" onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667781]">
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
                   </div>
 
                   {authError && (
-                    <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{authError}</p>
+                    <p className="rounded-lg bg-error-muted px-3 py-2 text-xs text-error">{authError}</p>
                   )}
 
                   <button type="submit" disabled={authLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-sm font-semibold text-white hover:bg-[#128C7E] transition-colors disabled:opacity-50">
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-green py-3 text-sm font-semibold text-background hover:bg-surface-2 transition-colors disabled:opacity-50">
                     {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
                     {authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta gratis'}
                   </button>
                 </form>
 
-                <p className="mt-4 text-center text-xs text-[#667781]">
+                <p className="mt-4 text-center text-xs text-muted">
                   {authMode === 'login' ? (
-                    <>¿No tienes cuenta? <button onClick={() => { setAuthMode('signup'); setAuthError(''); }} className="font-semibold text-[#25D366] hover:underline">Regístrate</button></>
+                    <>¿No tienes cuenta? <button onClick={() => { setAuthMode('signup'); setAuthError(''); }} className="font-semibold text-accent-green hover:underline">Regístrate</button></>
                   ) : (
-                    <>¿Ya tienes cuenta? <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className="font-semibold text-[#25D366] hover:underline">Inicia sesión</button></>
+                    <>¿Ya tienes cuenta? <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className="font-semibold text-accent-green hover:underline">Inicia sesión</button></>
                   )}
                 </p>
               </>

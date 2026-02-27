@@ -46,14 +46,14 @@ export function StepProducts({ onComplete }: StepProductsProps) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-wa-green/10">
-        <Package className="h-8 w-8 text-wa-green" />
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent-green/10">
+        <Package className="h-8 w-8 text-accent-green" />
       </div>
 
-      <h2 className="mb-2 text-2xl font-semibold text-wa-text-primary">
+      <h2 className="mb-2 text-2xl font-semibold text-foreground">
         Productos y preguntas frecuentes
       </h2>
-      <p className="mb-8 text-center text-sm text-wa-text-secondary">
+      <p className="mb-8 text-center text-sm text-muted">
         Agrega tus productos/servicios y preguntas frecuentes para que tu agente pueda responder
       </p>
 
@@ -61,21 +61,21 @@ export function StepProducts({ onComplete }: StepProductsProps) {
         {/* Products */}
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <Package className="h-4 w-4 text-wa-teal" />
-            <h3 className="font-medium text-wa-text-primary">Productos / Servicios</h3>
+            <Package className="h-4 w-4 text-accent-green" />
+            <h3 className="font-medium text-foreground">Productos / Servicios</h3>
           </div>
 
           <div className="space-y-4">
             {products.map((product, i) => (
-              <div key={i} className="rounded-lg border border-wa-border bg-wa-hover/50 p-4">
+              <div key={i} className="rounded-lg border border-border bg-surface/50 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-medium text-wa-text-secondary">
+                  <span className="text-xs font-medium text-muted">
                     Producto {i + 1}
                   </span>
                   {products.length > 1 && (
                     <button
                       onClick={() => removeProduct(i)}
-                      className="text-wa-text-secondary hover:text-red-500"
+                      className="text-muted hover:text-error"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -117,21 +117,21 @@ export function StepProducts({ onComplete }: StepProductsProps) {
         {/* FAQs */}
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <HelpCircle className="h-4 w-4 text-wa-teal" />
-            <h3 className="font-medium text-wa-text-primary">Preguntas frecuentes</h3>
+            <HelpCircle className="h-4 w-4 text-accent-green" />
+            <h3 className="font-medium text-foreground">Preguntas frecuentes</h3>
           </div>
 
           <div className="space-y-4">
             {faqs.map((faq, i) => (
-              <div key={i} className="rounded-lg border border-wa-border bg-wa-hover/50 p-4">
+              <div key={i} className="rounded-lg border border-border bg-surface/50 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-medium text-wa-text-secondary">
+                  <span className="text-xs font-medium text-muted">
                     Pregunta {i + 1}
                   </span>
                   {faqs.length > 1 && (
                     <button
                       onClick={() => removeFaq(i)}
-                      className="text-wa-text-secondary hover:text-red-500"
+                      className="text-muted hover:text-error"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

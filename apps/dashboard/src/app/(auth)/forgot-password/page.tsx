@@ -31,26 +31,26 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-wa-hover p-4">
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-wa-green">
-            <MessageSquare className="h-7 w-7 text-white" />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-green">
+            <MessageSquare className="h-7 w-7 text-background" />
           </div>
-          <h1 className="text-2xl font-bold text-wa-text-primary">Loomi</h1>
+          <h1 className="text-2xl font-bold text-foreground">Loomi</h1>
         </div>
 
-        <div className="rounded-xl border border-wa-border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-border bg-background p-6 shadow-sm">
           {sent ? (
             <div className="flex flex-col items-center gap-4 py-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#DCF8C6]">
-                <Mail className="h-7 w-7 text-[#25D366]" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground">
+                <Mail className="h-7 w-7 text-accent-green" />
               </div>
-              <h2 className="text-lg font-semibold text-wa-text-primary">Revisa tu correo</h2>
-              <p className="text-center text-sm text-wa-text-secondary">
+              <h2 className="text-lg font-semibold text-foreground">Revisa tu correo</h2>
+              <p className="text-center text-sm text-muted">
                 Te enviamos un enlace a <strong>{email}</strong> para restablecer tu contraseña.
               </p>
-              <p className="text-center text-xs text-wa-text-secondary">
+              <p className="text-center text-xs text-muted">
                 ¿No lo ves? Revisa tu carpeta de spam.
               </p>
               <Link href="/login">
@@ -62,10 +62,10 @@ export default function ForgotPasswordPage() {
             </div>
           ) : (
             <>
-              <h2 className="mb-2 text-center text-lg font-semibold text-wa-text-primary">
+              <h2 className="mb-2 text-center text-lg font-semibold text-foreground">
                 Recuperar contraseña
               </h2>
-              <p className="mb-6 text-center text-sm text-wa-text-secondary">
+              <p className="mb-6 text-center text-sm text-muted">
                 Te enviaremos un enlace para restablecer tu contraseña
               </p>
 
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 {error && (
-                  <p className="text-sm text-red-500">{error}</p>
+                  <p className="text-sm text-error">{error}</p>
                 )}
 
                 <Button type="submit" disabled={loading} className="w-full" size="lg">
@@ -93,8 +93,8 @@ export default function ForgotPasswordPage() {
                 </Button>
               </form>
 
-              <p className="mt-4 text-center text-sm text-wa-text-secondary">
-                <Link href="/login" className="font-medium text-wa-teal hover:underline">
+              <p className="mt-4 text-center text-sm text-muted">
+                <Link href="/login" className="font-medium text-accent-green hover:underline">
                   <ArrowLeft className="mr-1 inline h-3 w-3" />
                   Volver al login
                 </Link>

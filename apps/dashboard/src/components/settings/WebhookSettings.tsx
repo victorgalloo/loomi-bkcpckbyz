@@ -73,12 +73,12 @@ export function WebhookSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-wa-surface p-2">
-          <Webhook className="h-5 w-5 text-[#25D366]" />
+        <div className="rounded-lg bg-surface p-2">
+          <Webhook className="h-5 w-5 text-accent-green" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-wa-text-primary">Webhooks</h3>
-          <p className="text-xs text-wa-text-secondary mt-0.5">
+          <h3 className="text-sm font-semibold text-foreground">Webhooks</h3>
+          <p className="text-xs text-muted mt-0.5">
             Envía eventos automáticamente a Zapier, Make, o tu backend
           </p>
         </div>
@@ -86,37 +86,37 @@ export function WebhookSettings() {
 
       {/* Existing */}
       {webhooks.map(wh => (
-        <div key={wh.id} className="rounded-lg border border-wa-border p-3 space-y-2">
+        <div key={wh.id} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <code className="text-xs text-wa-text-primary truncate flex-1">{wh.url}</code>
+            <code className="text-xs text-foreground truncate flex-1">{wh.url}</code>
             <div className="flex items-center gap-2">
-              {wh.last_success_at && <CheckCircle className="h-3.5 w-3.5 text-green-500" />}
-              {wh.last_error && <span title={wh.last_error}><XCircle className="h-3.5 w-3.5 text-red-500" /></span>}
-              <button onClick={() => toggleActive(wh.id, wh.active)} className={`text-xs px-2 py-0.5 rounded-full ${wh.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+              {wh.last_success_at && <CheckCircle className="h-3.5 w-3.5 text-accent-green" />}
+              {wh.last_error && <span title={wh.last_error}><XCircle className="h-3.5 w-3.5 text-error" /></span>}
+              <button onClick={() => toggleActive(wh.id, wh.active)} className={`text-xs px-2 py-0.5 rounded-full ${wh.active ? 'bg-success-muted text-green-700' : 'bg-surface text-muted'}`}>
                 {wh.active ? 'Activo' : 'Inactivo'}
               </button>
-              <button onClick={() => deleteWebhook(wh.id)} className="text-red-400 hover:text-red-600">
+              <button onClick={() => deleteWebhook(wh.id)} className="text-red-400 hover:text-error">
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
           </div>
           <div className="flex flex-wrap gap-1">
             {wh.events.map(ev => (
-              <span key={ev} className="rounded-full bg-[#25D366]/10 px-2 py-0.5 text-[10px] text-[#25D366] font-medium">{ev}</span>
+              <span key={ev} className="rounded-full bg-accent-green/10 px-2 py-0.5 text-[10px] text-accent-green font-medium">{ev}</span>
             ))}
           </div>
         </div>
       ))}
 
       {/* Add new */}
-      <div className="space-y-3 rounded-lg border border-dashed border-wa-border p-4">
+      <div className="space-y-3 rounded-lg border border-dashed border-border p-4">
         <Label className="text-xs font-medium">Nuevo webhook</Label>
         <Input value={newUrl} onChange={e => setNewUrl(e.target.value)} placeholder="https://hooks.zapier.com/..." className="h-8 text-sm" />
         <Input value={newSecret} onChange={e => setNewSecret(e.target.value)} placeholder="Secret (opcional, para firma HMAC)" className="h-8 text-sm" />
         <div className="flex flex-wrap gap-2">
           {ALL_EVENTS.map(ev => (
             <label key={ev.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
-              <input type="checkbox" checked={newEvents.includes(ev.value)} onChange={() => toggleEvent(ev.value)} className="accent-[#25D366]" />
+              <input type="checkbox" checked={newEvents.includes(ev.value)} onChange={() => toggleEvent(ev.value)} className="accent-accent-green" />
               {ev.label}
             </label>
           ))}
