@@ -58,20 +58,29 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          // Check trial expiration
+          // Check trial expiration (skip for superadmins)
           if (!error && profile?.organization_id) {
             try {
-              const { data: org } = await supabase
-                .from('organizations')
-                .select('plan, trial_ends_at')
-                .eq('id', profile.organization_id)
+              // Check if superadmin
+              const { data: adminCheck } = await supabase
+                .from('profiles')
+                .select('is_superadmin')
+                .eq('id', session.user.id)
                 .single();
 
-              if (org && org.plan === 'free' && org.trial_ends_at) {
-                const trialEnd = new Date(org.trial_ends_at);
-                if (trialEnd < new Date()) {
-                  if (!cancelled) { setTrialExpired(true); setLoading(false); }
-                  return;
+              if (!adminCheck?.is_superadmin) {
+                const { data: org } = await supabase
+                  .from('organizations')
+                  .select('plan, trial_ends_at')
+                  .eq('id', profile.organization_id)
+                  .single();
+
+                if (org && org.plan === 'free' && org.trial_ends_at) {
+                  const trialEnd = new Date(org.trial_ends_at);
+                  if (trialEnd < new Date()) {
+                    if (!cancelled) { setTrialExpired(true); setLoading(false); }
+                    return;
+                  }
                 }
               }
             } catch {

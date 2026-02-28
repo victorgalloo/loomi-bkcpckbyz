@@ -13,6 +13,7 @@ import { broadcastRoutes } from './broadcast.js';
 import { webhookRoutes } from './webhooks.js';
 import { calendarRoutes } from './calendar.js';
 import { teamRoutes } from './team.js';
+import { adminRoutes } from './admin.js';
 
 export const apiRoutes = new Hono();
 
@@ -27,8 +28,8 @@ apiRoutes.use('/*', async (c, next) => {
   const auth = c.get('auth') as { orgId: string };
   if (!auth?.orgId) return next();
 
-  // Allow onboarding routes through
-  if (c.req.path.includes('/onboarding')) return next();
+  // Allow onboarding and admin routes through
+  if (c.req.path.includes('/onboarding') || c.req.path.includes('/admin')) return next();
 
   const { getSupabase } = await import('../db/client.js');
   const { data: org } = await getSupabase()
@@ -56,3 +57,4 @@ apiRoutes.route('/broadcast', broadcastRoutes);
 apiRoutes.route('/webhooks', webhookRoutes);
 apiRoutes.route('/calendar', calendarRoutes);
 apiRoutes.route('/team', teamRoutes);
+apiRoutes.route('/admin', adminRoutes);

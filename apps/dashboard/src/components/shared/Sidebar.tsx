@@ -20,8 +20,10 @@ import {
   PanelLeftClose,
   PanelLeft,
   X,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsSuperadmin } from '@/hooks/useAdmin';
 import { cn } from '@/lib/utils';
 
 const sections = [
@@ -61,6 +63,7 @@ const allItems = sections.flatMap(s => s.items);
 export function Sidebar({ mobile, onClose }: { mobile?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
   const { signOut, user } = useAuth();
+  const isSuperadmin = useIsSuperadmin();
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -157,6 +160,25 @@ export function Sidebar({ mobile, onClose }: { mobile?: boolean; onClose?: () =>
           </div>
         ))}
       </nav>
+
+      {/* Admin link */}
+      {isSuperadmin && (
+        <div className="border-t border-border px-2 py-2">
+          <Link
+            href="/admin"
+            onClick={mobile ? onClose : undefined}
+            className={cn(
+              'flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors',
+              pathname === '/admin'
+                ? 'text-foreground font-medium bg-surface-2'
+                : 'text-muted hover:text-foreground hover:bg-surface'
+            )}
+          >
+            <Shield className="h-4 w-4 shrink-0" />
+            {!collapsed && <span className="truncate">Admin</span>}
+          </Link>
+        </div>
+      )}
 
       {/* WhatsApp Status */}
       <div className="border-t border-border px-3 py-2">
