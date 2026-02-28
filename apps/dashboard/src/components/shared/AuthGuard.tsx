@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { TrialExpired } from './TrialExpired';
 
 /**
  * AuthGuard — protects dashboard routes.
@@ -13,12 +14,14 @@ import { supabase } from '@/lib/supabase';
  *    - null (no profile yet) → let through (middleware will create it on first API call)
  *    - false → redirect to /onboarding (new user who hasn't finished setup)
  *    - true → let through
- * 3. If profile query fails (RLS, network, etc) → let through (fail open, don't trap users)
- * 4. Never redirect if already on /onboarding
+ * 3. Check trial: if plan=free and trial_ends_at < now → show paywall
+ * 4. If profile query fails (RLS, network, etc) → let through (fail open, don't trap users)
+ * 5. Never redirect if already on /onboarding
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [trialExpired, setTrialExpired] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -41,21 +44,39 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Check onboarding status — fail open (don't trap users on errors)
+        // Check onboarding status and trial — fail open (don't trap users on errors)
         try {
           const { data: profile, error } = await supabase
             .from('profiles')
-            .select('onboarding_completed')
+            .select('onboarding_completed, organization_id')
             .eq('id', session.user.id)
             .single();
 
           // Only redirect if we have a definitive "not completed" answer
-          // - profile exists AND onboarding_completed is explicitly false
-          // - if profile is null (not created yet), no error → first visit, let middleware handle it
-          // - if there's an error (RLS, network) → fail open, let them through
           if (!error && profile && profile.onboarding_completed === false) {
             if (!cancelled) { router.replace('/onboarding'); setLoading(false); }
             return;
+          }
+
+          // Check trial expiration
+          if (!error && profile?.organization_id) {
+            try {
+              const { data: org } = await supabase
+                .from('organizations')
+                .select('plan, trial_ends_at')
+                .eq('id', profile.organization_id)
+                .single();
+
+              if (org && org.plan === 'free' && org.trial_ends_at) {
+                const trialEnd = new Date(org.trial_ends_at);
+                if (trialEnd < new Date()) {
+                  if (!cancelled) { setTrialExpired(true); setLoading(false); }
+                  return;
+                }
+              }
+            } catch {
+              // Fail open on trial check errors
+            }
           }
         } catch {
           // Fail open — don't trap users if the check itself errors
@@ -73,6 +94,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         setAuthenticated(false);
+        setTrialExpired(false);
         router.replace('/login');
       } else {
         setAuthenticated(true);
@@ -96,6 +118,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+
+  if (trialExpired) return <TrialExpired />;
 
   if (!authenticated) return null;
 

@@ -22,6 +22,28 @@ apiRoutes.use('/*', rateLimitMiddleware);
 // All API routes require authentication
 apiRoutes.use('/*', authMiddleware);
 
+// Block expired free trials (except onboarding & settings reads)
+apiRoutes.use('/*', async (c, next) => {
+  const auth = c.get('auth') as { orgId: string };
+  if (!auth?.orgId) return next();
+
+  // Allow onboarding routes through
+  if (c.req.path.includes('/onboarding')) return next();
+
+  const { getSupabase } = await import('../db/client.js');
+  const { data: org } = await getSupabase()
+    .from('organizations')
+    .select('plan, trial_ends_at')
+    .eq('id', auth.orgId)
+    .single();
+
+  if (org?.plan === 'free' && org.trial_ends_at && new Date(org.trial_ends_at) < new Date()) {
+    return c.json({ error: 'Trial expirado. Contacta ventas para continuar.', code: 'TRIAL_EXPIRED' }, 403);
+  }
+
+  return next();
+});
+
 apiRoutes.route('/conversations', conversationRoutes);
 apiRoutes.route('/leads', leadRoutes);
 apiRoutes.route('/settings', settingsRoutes);

@@ -10,3 +10,4 @@ auth_sessions/
 .DS_Store
 apps/server/loomi.db*
 apps/server/auth_sessions/
+.vercel
