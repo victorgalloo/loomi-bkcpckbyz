@@ -41,7 +41,7 @@ function ProductsSettings() {
   useEffect(() => {
     api.get<{ agent_config: { products_services: Product[] } }>('/api/settings').then((res) => {
       setProducts(res.agent_config.products_services ?? []);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const addProduct = () =>
@@ -131,7 +131,7 @@ function FAQSettings() {
   useEffect(() => {
     api.get<{ agent_config: { faqs: FAQ[] } }>('/api/settings').then((res) => {
       setFaqs(res.agent_config.faqs ?? []);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const addFaq = () => setFaqs((f) => [...f, { question: '', answer: '' }]);
@@ -211,7 +211,7 @@ export default function SettingsPage() {
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         <div className="mx-auto max-w-2xl">
           <Tabs defaultValue="business">
-            <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap">
+            <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap justify-start">
               <TabsTrigger value="business">Negocio</TabsTrigger>
               <TabsTrigger value="products">Productos</TabsTrigger>
               <TabsTrigger value="faqs">Preguntas frecuentes</TabsTrigger>

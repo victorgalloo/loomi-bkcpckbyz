@@ -59,7 +59,7 @@ teamRoutes.post('/invites', async (c) => {
   // Send invite email via Resend
   if (config.RESEND_API_KEY && invite) {
     try {
-      const dashboardUrl = config.DASHBOARD_URL || 'https://dashboard-seven-henna-45.vercel.app';
+      const dashboardUrl = config.DASHBOARD_URL;
       const inviteUrl = `${dashboardUrl}/auth/invite?token=${invite.token}`;
 
       await fetch('https://api.resend.com/emails', {
@@ -127,10 +127,11 @@ teamRoutes.post('/invites/accept', async (c) => {
 
   if (!invite) return c.json({ error: 'Invitación no válida o expirada' }, 404);
 
-  // Add user to org
+  // Add user to org — mark onboarding complete so invited users skip the setup wizard
   await sb().from('profiles').update({
     organization_id: invite.organization_id,
     role: invite.role,
+    onboarding_completed: true,
   }).eq('id', userId);
 
   // Mark invite as accepted

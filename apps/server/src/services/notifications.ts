@@ -2,7 +2,7 @@ import { config } from '../config.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
 
-const DASHBOARD_URL = 'https://dashboard-seven-henna-45.vercel.app';
+const DASHBOARD_URL = config.DASHBOARD_URL;
 
 export async function sendHandoffNotification(params: {
   orgId: string;
