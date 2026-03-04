@@ -12,10 +12,23 @@ export const teamRoutes = new Hono();
 teamRoutes.get('/members', async (c) => {
   const { orgId } = getAuth(c);
   const { data } = await sb().from('profiles')
-    .select('id, email, full_name, role, created_at')
+    .select('id, full_name, role, created_at')
     .eq('organization_id', orgId)
     .order('created_at');
-  return c.json({ data: data ?? [] });
+
+  // Enrich with emails from Supabase Auth (profiles may not have email column)
+  const members = await Promise.all(
+    (data ?? []).map(async (profile) => {
+      let email = '';
+      try {
+        const { data: { user } } = await sb().auth.admin.getUserById(profile.id);
+        email = user?.email ?? '';
+      } catch {}
+      return { ...profile, email };
+    })
+  );
+
+  return c.json({ data: members });
 });
 
 // List pending invites
@@ -38,10 +51,18 @@ teamRoutes.post('/invites', async (c) => {
   const validRoles = ['admin', 'agent', 'viewer'];
   const inviteRole = validRoles.includes(role) ? role : 'agent';
 
-  // Check if already a member
-  const { data: existing } = await sb().from('profiles')
-    .select('id').eq('organization_id', orgId).eq('email', email).single();
-  if (existing) return c.json({ error: 'Este usuario ya es miembro del equipo' }, 409);
+  // Check if already a member — look up the auth user by email via admin API
+  try {
+    const { data: { users } } = await sb().auth.admin.listUsers({ perPage: 1000 });
+    const existingUser = users.find(u => u.email === email);
+    if (existingUser) {
+      const { data: existingProfile } = await sb().from('profiles')
+        .select('id').eq('id', existingUser.id).eq('organization_id', orgId).single();
+      if (existingProfile) return c.json({ error: 'Este usuario ya es miembro del equipo' }, 409);
+    }
+  } catch {
+    // Fall through — duplicate check is best-effort; the invite upsert handles conflicts
+  }
 
   // Upsert invite (re-sends if pending)
   const { data: invite, error } = await sb().from('team_invites').upsert({

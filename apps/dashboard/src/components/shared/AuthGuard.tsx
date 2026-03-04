@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 import { TrialExpired } from './TrialExpired';
 
 /**
@@ -54,6 +55,24 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
           // Only redirect if we have a definitive "not completed" answer
           if (!error && profile && profile.onboarding_completed === false) {
+            // Before redirecting, trigger a server API call so the auth middleware
+            // can auto-accept any pending team invite (which sets onboarding_completed=true)
+            try {
+              await api.get('/api/team/members');
+              // Re-check profile — middleware may have accepted an invite
+              const { data: freshProfile } = await supabase
+                .from('profiles')
+                .select('onboarding_completed, organization_id')
+                .eq('id', session.user.id)
+                .single();
+              if (freshProfile?.onboarding_completed === true) {
+                // Invite was auto-accepted — skip onboarding
+                if (!cancelled) { setAuthenticated(true); setLoading(false); }
+                return;
+              }
+            } catch {
+              // API call failed — proceed with redirect
+            }
             if (!cancelled) { router.replace('/onboarding'); setLoading(false); }
             return;
           }
