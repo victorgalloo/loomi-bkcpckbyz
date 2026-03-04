@@ -11,6 +11,72 @@ export interface AuthContext {
 }
 
 /**
+ * Check if a user has a pending team invite and join them to that org.
+ * Handles both cases: profile already exists (DB trigger) or needs to be created.
+ * Returns the invited orgId if found, or null otherwise.
+ */
+async function checkAndAcceptPendingInvite(
+  userId: string,
+  email: string | undefined,
+  fullName: string | undefined,
+  profileExists: boolean
+): Promise<{ orgId: string; role: string } | null> {
+  if (!email) return null;
+
+  const { data: pendingInvite } = await sb()
+    .from('team_invites')
+    .select('*')
+    .eq('email', email)
+    .eq('status', 'pending')
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (!pendingInvite) return null;
+
+  const displayName = fullName || email.split('@')[0] || 'Usuario';
+
+  if (profileExists) {
+    // Profile already exists (created by DB trigger) — update it to point to invited org
+    const { error } = await sb()
+      .from('profiles')
+      .update({
+        organization_id: pendingInvite.organization_id,
+        role: pendingInvite.role,
+        onboarding_completed: true,
+      })
+      .eq('id', userId);
+
+    if (error) {
+      logger.error({ error, userId, orgId: pendingInvite.organization_id }, 'Failed to update profile for invite');
+      return null;
+    }
+  } else {
+    // No profile yet — create one in the invited org
+    const { error } = await sb()
+      .from('profiles')
+      .insert({
+        id: userId,
+        organization_id: pendingInvite.organization_id,
+        full_name: displayName,
+        role: pendingInvite.role,
+        onboarding_completed: true,
+      });
+
+    if (error) {
+      logger.error({ error, userId, orgId: pendingInvite.organization_id }, 'Failed to create profile for invite');
+      return null;
+    }
+  }
+
+  await sb().from('team_invites').update({ status: 'accepted' }).eq('id', pendingInvite.id);
+  logger.info({ userId, orgId: pendingInvite.organization_id, email, role: pendingInvite.role }, 'User auto-joined team via pending invite');
+
+  return { orgId: pendingInvite.organization_id, role: pendingInvite.role };
+}
+
+/**
  * Middleware: verify Supabase JWT, resolve user's org (create if first login).
  * Sets c.set('auth', { userId, orgId, email }) for downstream routes.
  */
@@ -32,62 +98,54 @@ export async function authMiddleware(c: Context, next: Next) {
   // Look up user's profile → org
   const { data: profile } = await sb()
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, onboarding_completed')
     .eq('id', user.id)
     .single();
 
   let orgId: string;
 
+  const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
+
   if (profile?.organization_id) {
-    orgId = profile.organization_id;
+    // Profile exists. If onboarding isn't complete, check for pending invites
+    // (DB trigger may have created a new org before the invite could be accepted)
+    if (!profile.onboarding_completed) {
+      const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, true);
+      if (invite) {
+        orgId = invite.orgId;
+      } else {
+        orgId = profile.organization_id;
+      }
+    } else {
+      orgId = profile.organization_id;
+    }
   } else {
     // Profile doesn't exist yet — the DB trigger (handle_new_user) should have created it
     // on auth.users INSERT. Retry the lookup in case of race condition.
-    // If still missing, create manually as fallback.
     await new Promise(r => setTimeout(r, 500)); // Brief wait for trigger
 
     const { data: retryProfile } = await sb()
       .from('profiles')
-      .select('organization_id')
+      .select('organization_id, onboarding_completed')
       .eq('id', user.id)
       .single();
 
     if (retryProfile?.organization_id) {
-      orgId = retryProfile.organization_id;
-    } else {
-      // Before creating a new org, check if the user has a pending team invite.
-      // If so, add them to the invited org instead of creating a new one.
-      const { data: pendingInvite } = await sb()
-        .from('team_invites')
-        .select('*')
-        .eq('email', user.email)
-        .eq('status', 'pending')
-        .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (pendingInvite) {
-        orgId = pendingInvite.organization_id;
-        const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
-
-        await sb()
-          .from('profiles')
-          .upsert({
-            id: user.id,
-            organization_id: orgId,
-            full_name: fullName,
-            email: user.email,
-            role: pendingInvite.role,
-            onboarding_completed: true,
-          });
-
-        await sb().from('team_invites').update({ status: 'accepted' }).eq('id', pendingInvite.id);
-        logger.info({ userId: user.id, orgId, email: user.email, role: pendingInvite.role }, 'New user auto-joined team via pending invite');
+      // Profile was created by trigger. Still check for pending invites.
+      if (!retryProfile.onboarding_completed) {
+        const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, true);
+        orgId = invite ? invite.orgId : retryProfile.organization_id;
       } else {
-        // No pending invite — create org + profile manually (trigger might have failed)
-        const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
-        const orgName = `${fullName}'s Business`;
+        orgId = retryProfile.organization_id;
+      }
+    } else {
+      // No profile at all — check for invite first, then create org as fallback
+      const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, false);
+      if (invite) {
+        orgId = invite.orgId;
+      } else {
+        // No pending invite — create org + profile manually
+        const orgName = `${userName}'s Business`;
         const slug = `org-${user.id.slice(0, 8)}`;
 
         const { data: org, error: orgErr } = await sb()
@@ -116,7 +174,7 @@ export async function authMiddleware(c: Context, next: Next) {
             .upsert({
               id: user.id,
               organization_id: orgId,
-              full_name: fullName,
+              full_name: userName,
               role: 'admin',
               onboarding_completed: false,
             });
