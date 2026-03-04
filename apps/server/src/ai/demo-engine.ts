@@ -1,26 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { config } from '../config.js';
+import { chatCompletion, AI_MODEL } from './client.js';
 import { buildSystemPrompt } from './prompt-builder.js';
 import { parseAIResponse } from './lead-extractor.js';
 import { DEMO_CONFIG } from './demo-config.js';
 import { logger } from '../logger.js';
-
-const isDatabricks = config.ANTHROPIC_BASE_URL?.includes('databricks');
-const isAzureFoundry = config.ANTHROPIC_BASE_URL?.includes('services.ai.azure.com');
-
-const anthropic = new Anthropic({
-  apiKey: config.ANTHROPIC_API_KEY,
-  ...(config.ANTHROPIC_BASE_URL ? { baseURL: config.ANTHROPIC_BASE_URL } : {}),
-  defaultHeaders: {
-    ...(isDatabricks ? {
-      'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-      'x-databricks-disable-beta-headers': 'true',
-    } : {}),
-    ...(isAzureFoundry ? {
-      'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-    } : {}),
-  },
-});
 
 // In-memory conversation store for demo (no DB needed)
 const demoConversations = new Map<string, Array<{ role: 'user' | 'assistant'; content: string }>>();
@@ -57,18 +39,15 @@ export async function generateDemoResponse(
   const recentHistory = history.slice(-20);
 
   try {
-    logger.info({ convId, messageCount: recentHistory.length }, 'Demo: calling Claude');
+    logger.info({ convId, messageCount: recentHistory.length, model: AI_MODEL }, 'Demo: calling AI');
 
-    const response = await anthropic.messages.create({
-      model: config.ANTHROPIC_MODEL,
-      max_tokens: 1024,
-      temperature: 0.7,
+    const rawText = await chatCompletion({
       system: systemPrompt,
       messages: recentHistory,
+      maxTokens: 1024,
+      temperature: 0.7,
     });
 
-    const textBlock = response.content.find((b) => b.type === 'text');
-    const rawText = textBlock?.text ?? '';
     const parsed = parseAIResponse(rawText);
 
     if (!parsed.reply) parsed.reply = '¿Me podrías repetir eso?';
@@ -83,7 +62,7 @@ export async function generateDemoResponse(
       lead_score: parsed.lead_score_delta,
     };
   } catch (error) {
-    logger.error({ error }, 'Demo Claude error');
+    logger.error({ error }, 'Demo AI error');
     return {
       reply: 'Disculpa, tuve un problema técnico. ¿Me podrías escribir de nuevo?',
       conversation_id: convId,

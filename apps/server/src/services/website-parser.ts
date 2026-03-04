@@ -1,14 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { config } from '../config.js';
+import { chatCompletion, AI_MODEL } from '../ai/client.js';
 import { logger } from '../logger.js';
-
-const anthropic = new Anthropic({
-  apiKey: config.ANTHROPIC_API_KEY,
-  baseURL: config.ANTHROPIC_BASE_URL,
-  defaultHeaders: {
-    'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-  },
-});
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -219,12 +210,9 @@ export async function parseWebsite(url: string): Promise<ParsedBusinessInfo> {
     subPagesContext,
   ].join('\n').slice(0, 10000); // Max 10k chars for Claude
 
-  // 4. Claude extraction
-  logger.info({ contextLen: fullContext.length, model: config.ANTHROPIC_MODEL }, 'Sending to Claude for extraction');
-  const extraction = await anthropic.messages.create({
-    model: config.ANTHROPIC_MODEL,
-    max_tokens: 4096,
-    temperature: 0,
+  // 4. AI extraction
+  logger.info({ contextLen: fullContext.length, model: AI_MODEL }, 'Sending to AI for extraction');
+  const rawText = await chatCompletion({
     system: `Eres un experto en análisis de negocios y extracción de datos de sitios web para LATAM.
 
 Tu trabajo: analizar el contenido de un sitio web y extraer TODA la información del negocio de forma estructurada.
@@ -280,12 +268,11 @@ Responde con este formato JSON exacto:
   "competitors_mentioned": ["competidor mencionado si aplica"]
 }`
     }],
+    maxTokens: 4096,
+    temperature: 0,
   });
 
-  const textBlock = extraction.content.find((b) => b.type === 'text');
-  const rawText = textBlock?.text ?? '{}';
-
-  logger.info({ rawLen: rawText.length }, 'Claude extraction complete');
+  logger.info({ rawLen: rawText.length }, 'AI extraction complete');
   let parsed: ParsedBusinessInfo;
   try {
     parsed = JSON.parse(rawText);

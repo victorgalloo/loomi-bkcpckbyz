@@ -2,18 +2,9 @@ import { Hono } from 'hono';
 import { getAgentConfig, upsertAgentConfig } from '../db/queries.js';
 import { getAuth, requireRole } from './middleware.js';
 import { logger } from '../logger.js';
-import Anthropic from '@anthropic-ai/sdk';
-import { config } from '../config.js';
+import { chatCompletion } from '../ai/client.js';
 import { parseWebsite } from '../services/website-parser.js';
 import { parseDocument } from '../services/document-parser.js';
-
-const anthropic = new Anthropic({
-  apiKey: config.ANTHROPIC_API_KEY,
-  baseURL: config.ANTHROPIC_BASE_URL,
-  defaultHeaders: {
-    'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-  },
-});
 
 export const onboardingRoutes = new Hono();
 
@@ -123,10 +114,7 @@ onboardingRoutes.post('/config-chat', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const existingConfig = await getAgentConfig(orgId);
 
-  const response = await anthropic.messages.create({
-    model: config.ANTHROPIC_MODEL,
-    max_tokens: 2048,
-    temperature: 0.5,
+  const rawText = await chatCompletion({
     system: `Eres un asistente de configuración para Loomi, una plataforma de agentes de ventas por WhatsApp.
 
 Tu trabajo es ayudar al usuario a configurar su agente de ventas a través de conversación natural.
@@ -149,7 +137,7 @@ Responde SOLO con JSON válido:
 
 Campos que puedes actualizar:
 - business_name (string)
-- business_description (string) 
+- business_description (string)
 - industry (string)
 - target_audience (string)
 - tone ("casual" | "professional" | "custom")
@@ -167,10 +155,9 @@ Sé amigable y guía al usuario para configurar todo lo necesario.`,
       role: 'user',
       content: message,
     }],
+    maxTokens: 2048,
+    temperature: 0.5,
   });
-
-  const textBlock = response.content.find((b) => b.type === 'text');
-  const rawText = textBlock?.text ?? '{}';
   
   let parsed;
   try {

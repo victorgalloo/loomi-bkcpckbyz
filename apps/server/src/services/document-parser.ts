@@ -1,15 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { config } from '../config.js';
+import { chatCompletion } from '../ai/client.js';
 import { logger } from '../logger.js';
 import type { ParsedBusinessInfo } from './website-parser.js';
-
-const anthropic = new Anthropic({
-  apiKey: config.ANTHROPIC_API_KEY,
-  baseURL: config.ANTHROPIC_BASE_URL,
-  defaultHeaders: {
-    'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}`,
-  },
-});
 
 // ── Text Extraction ─────────────────────────────────────────────────────
 
@@ -73,15 +64,11 @@ export async function parseDocument(
     throw new Error('No se pudo extraer texto del documento. Verifica que no sea un PDF de solo imágenes.');
   }
 
-  // Truncate to 12k chars for Claude context
+  // Truncate to 12k chars for context
   const truncated = text.slice(0, 12000);
-  logger.info({ filename, textLen: text.length, truncatedLen: truncated.length }, 'Text extracted, sending to Claude');
+  logger.info({ filename, textLen: text.length, truncatedLen: truncated.length }, 'Text extracted, sending to AI');
 
-  // Claude extraction — same prompt as website-parser
-  const extraction = await anthropic.messages.create({
-    model: config.ANTHROPIC_MODEL,
-    max_tokens: 4096,
-    temperature: 0,
+  const rawText = await chatCompletion({
     system: `Eres un experto en análisis de negocios para LATAM.
 
 Tu trabajo: analizar el contenido de un documento (catálogo, brochure, lista de precios, manual de ventas, etc.) y extraer TODA la información del negocio de forma estructurada.
@@ -138,12 +125,11 @@ Responde con este formato JSON exacto:
   "competitors_mentioned": []
 }`
     }],
+    maxTokens: 4096,
+    temperature: 0,
   });
 
-  const textBlock = extraction.content.find((b) => b.type === 'text');
-  const rawText = textBlock?.text ?? '{}';
-
-  logger.info({ rawLen: rawText.length }, 'Claude document extraction complete');
+  logger.info({ rawLen: rawText.length }, 'AI document extraction complete');
 
   let parsed: ParsedBusinessInfo;
   try {

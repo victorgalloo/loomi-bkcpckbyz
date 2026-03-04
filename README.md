@@ -10,7 +10,7 @@ Loomi connects to your WhatsApp, responds to customers 24/7 with a trained AI ag
 
 ### WhatsApp AI Agent
 - 🔌 **One-click WhatsApp connection** — scan a QR code, no Meta API needed
-- 🧠 **Claude-powered conversations** — natural sales conversations in Spanish (auto-detects other languages)
+- 🧠 **AI-powered conversations** — natural sales conversations in Spanish (auto-detects other languages)
 - 📊 **Automatic lead qualification** — extracts name, email, company, budget, timeline from chat
 - 🔄 **Smart handoff** — AI detects when a human is needed and escalates with notifications
 - ⏰ **Business hours** — after-hours auto-reply with custom message
@@ -40,7 +40,7 @@ Loomi connects to your WhatsApp, responds to customers 24/7 with a trained AI ag
 |-------|-----------|
 | **Server** | [Hono](https://hono.dev) + Node.js |
 | **Dashboard** | [Next.js 14](https://nextjs.org) (App Router) + Tailwind CSS + Framer Motion |
-| **AI** | [Anthropic Claude](https://anthropic.com) (supports Databricks & Azure proxies) |
+| **AI** | [Azure AI Model Inference](https://ai.azure.com) (Grok via OpenAI-compatible SDK) |
 | **WhatsApp** | [Baileys](https://github.com/WhiskeySockets/Baileys) (multi-device, no Meta API) |
 | **Database** | [Supabase](https://supabase.com) (Postgres + Auth + RLS) |
 | **Email** | [Resend](https://resend.com) |
@@ -58,7 +58,7 @@ Loomi connects to your WhatsApp, responds to customers 24/7 with a trained AI ag
 - Node.js ≥ 20
 - npm ≥ 10
 - A [Supabase](https://supabase.com) project
-- An [Anthropic](https://console.anthropic.com) API key
+- An [Azure AI](https://ai.azure.com) API key (or compatible endpoint)
 
 ### 1. Clone & Install
 
@@ -82,9 +82,9 @@ cp .env.example .env
 |----------|:--------:|-------------|
 | `SUPABASE_URL` | ✅ | Supabase project URL |
 | `SUPABASE_SERVICE_KEY` | ✅ | Service role key (server-side, bypasses RLS) |
-| `ANTHROPIC_API_KEY` | ✅ | Claude API key |
-| `ANTHROPIC_MODEL` | | Model ID (default: `claude-opus-4-6`) |
-| `ANTHROPIC_BASE_URL` | | Proxy URL for Databricks or Azure AI Foundry |
+| `AI_API_KEY` | ✅ | Azure AI API key |
+| `AI_MODEL` | | Model ID (default: `grok-4-1-fast-reasoning-2`) |
+| `AI_BASE_URL` | | Azure AI endpoint (default: `https://loomi-ai.services.ai.azure.com/models`) |
 | `PORT` | | Server port (default: `3001`) |
 | `DASHBOARD_URL` | | Dashboard URL for CORS (default: `http://localhost:3000`) |
 | `RESEND_API_KEY` | | Resend key for email notifications |
@@ -123,7 +123,7 @@ loomi/
 ├── apps/
 │   ├── server/           # Hono REST API + WhatsApp bot
 │   │   └── src/
-│   │       ├── ai/       # Claude engine, prompts, lead extraction
+│   │       ├── ai/       # AI engine, prompts, lead extraction
 │   │       ├── api/      # Route handlers (13 modules)
 │   │       ├── services/ # Business logic (conversations, follow-ups, notifications, parsers)
 │   │       ├── whatsapp/ # Baileys session management

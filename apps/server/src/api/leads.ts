@@ -125,34 +125,23 @@ leadRoutes.get('/:id/suggested-replies', async (c) => {
 
   if (!messages.length) return c.json({ suggestions: [] });
 
-  const Anthropic = (await import('@anthropic-ai/sdk')).default;
-  const { config } = await import('../config.js');
-  const anthropic = new Anthropic({
-    apiKey: config.ANTHROPIC_API_KEY,
-    baseURL: config.ANTHROPIC_BASE_URL,
-    defaultHeaders: { 'Authorization': `Bearer ${config.ANTHROPIC_API_KEY}` },
-  });
+  const { chatCompletion } = await import('../ai/client.js');
 
   const conversationText = messages.map(m => `${m.role === 'user' ? 'Cliente' : 'Agente'}: ${m.content}`).join('\n');
 
-  const response = await anthropic.messages.create({
-    model: 'claude-opus-4-6',
-    max_tokens: 500,
-    messages: [{
-      role: 'user',
-      content: `Eres un asistente de ventas para ${agentConfig?.business_name || 'un negocio'}. Basándote en la conversación, genera exactamente 3 respuestas sugeridas que un agente humano podría enviar. Cada respuesta debe ser corta (1-2 oraciones), natural y en español.
-
-Conversación:
-${conversationText}
+  try {
+    const text = await chatCompletion({
+      system: `Eres un asistente de ventas para ${agentConfig?.business_name || 'un negocio'}. Genera exactamente 3 respuestas sugeridas cortas (1-2 oraciones), naturales y en español.
 
 Responde SOLO con un JSON array de 3 strings, sin explicación:
 ["respuesta 1", "respuesta 2", "respuesta 3"]`,
-    }],
-  });
+      messages: [{
+        role: 'user',
+        content: `Basándote en esta conversación, sugiere 3 respuestas:\n\n${conversationText}`,
+      }],
+      maxTokens: 500,
+    });
 
-  try {
-    const block = response.content?.[0];
-    const text = block && 'text' in block ? (block as { text: string }).text : '';
     const match = text.match(/\[[\s\S]*\]/);
     const suggestions = match ? JSON.parse(match[0]) : [];
     return c.json({ suggestions });
