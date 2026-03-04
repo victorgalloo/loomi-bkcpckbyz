@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { UserRound, Info, HandMetal, Bot, ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 import { useMessages } from '@/hooks/useMessages';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
@@ -51,11 +52,15 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
 
   const handleManualSend = useCallback(async (text: string) => {
     if (!conversationId) return;
-    if (conversation?.status !== 'handoff') {
-      await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
-      refetch();
+    try {
+      if (conversation?.status !== 'handoff') {
+        await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
+        refetch();
+      }
+      await sendMessage(text);
+    } catch (err: any) {
+      toast.error(err.message || 'Error al enviar mensaje');
     }
-    await sendMessage(text);
   }, [conversationId, conversation?.status, sendMessage, refetch]);
 
   if (!conversationId) {

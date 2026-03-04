@@ -106,7 +106,30 @@ export function useMessages(conversationId: string | null) {
   const sendMessage = useCallback(
     async (content: string) => {
       if (!conversationId) return;
-      await api.post(`/api/conversations/${conversationId}/send`, { message: content });
+
+      // Optimistic: show the message immediately in the UI
+      const optimisticMsg: Message = {
+        id: `optimistic-${Date.now()}`,
+        conversation_id: conversationId,
+        role: 'assistant',
+        content,
+        whatsapp_message_id: null,
+        metadata: {},
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, optimisticMsg]);
+
+      try {
+        const saved = await api.post<Message>(`/api/conversations/${conversationId}/send`, { message: content });
+        // Replace optimistic message with the real one from the server
+        setMessages((prev) =>
+          prev.map((m) => (m.id === optimisticMsg.id ? saved : m))
+        );
+      } catch (err) {
+        // Remove optimistic message on failure
+        setMessages((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
+        throw err;
+      }
     },
     [conversationId]
   );

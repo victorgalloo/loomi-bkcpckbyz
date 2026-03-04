@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { SendHorizontal } from 'lucide-react';
 
 interface ChatInputProps {
-  onSend: (message: string) => void;
+  onSend: (message: string) => void | Promise<void>;
   disabled?: boolean;
   placeholder?: string;
 }
@@ -16,12 +16,21 @@ export function ChatInput({
 }: ChatInputProps) {
   const [message, setMessage] = useState('');
 
-  const handleSend = useCallback(() => {
+  const [sending, setSending] = useState(false);
+
+  const handleSend = useCallback(async () => {
     const trimmed = message.trim();
-    if (!trimmed) return;
-    onSend(trimmed);
+    if (!trimmed || sending) return;
     setMessage('');
-  }, [message, onSend]);
+    setSending(true);
+    try {
+      await onSend(trimmed);
+    } catch {
+      setMessage(trimmed);
+    } finally {
+      setSending(false);
+    }
+  }, [message, onSend, sending]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -54,7 +63,7 @@ export function ChatInput({
       </div>
       <button
         onClick={handleSend}
-        disabled={disabled || !message.trim()}
+        disabled={disabled || sending || !message.trim()}
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-foreground text-background transition-colors hover:opacity-90 disabled:opacity-50"
       >
         <SendHorizontal className="h-5 w-5" />
