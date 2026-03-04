@@ -106,7 +106,7 @@ export function useMessages(conversationId: string | null) {
   const sendMessage = useCallback(
     async (content: string) => {
       if (!conversationId) return;
-      await api.post(`/api/conversations/${conversationId}/send`, { content });
+      await api.post(`/api/conversations/${conversationId}/send`, { message: content });
     },
     [conversationId]
   );

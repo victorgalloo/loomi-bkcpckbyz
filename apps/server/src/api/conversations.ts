@@ -127,15 +127,17 @@ conversationRoutes.post('/:id/read', async (c) => {
 
 conversationRoutes.post('/:id/send', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
-  const { message } = await c.req.json();
+  const body = await c.req.json();
+  const message = body.message || body.content;
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
   const conv = await getConversation(c.req.param('id'));
   if (!conv) return c.json({ error: 'Conversación no encontrada' }, 404);
   const msg = await addMessage(conv.id, 'assistant', message);
   try {
     await sessionManager.sendMessage(orgId, conv.phone_number, message);
+    logger.info({ orgId, convId: conv.id, phone: conv.phone_number }, 'Human reply sent to WhatsApp');
   } catch (err) {
-    logger.warn({ err }, 'WhatsApp send failed, message saved to DB only');
+    logger.error({ err, orgId, convId: conv.id, phone: conv.phone_number }, 'WhatsApp send failed, message saved to DB only');
   }
   return c.json(msg);
 });
