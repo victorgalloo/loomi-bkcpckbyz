@@ -1,8 +1,25 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
 
 export const authHookRoutes = new Hono();
+
+/** Verifica firma Standard Webhooks enviada por Supabase */
+function verifySignature(body: string, webhookId: string, webhookTimestamp: string, webhookSignature: string, secret: string): boolean {
+  try {
+    const secretBytes = Buffer.from(secret, 'base64');
+    const payload = `${webhookId}.${webhookTimestamp}.${body}`;
+    const computed = createHmac('sha256', secretBytes).update(payload).digest('base64');
+    return webhookSignature.split(' ').some(sig => {
+      const b64 = sig.split(',')[1];
+      if (!b64) return false;
+      return timingSafeEqual(Buffer.from(b64, 'base64'), Buffer.from(computed, 'base64'));
+    });
+  } catch {
+    return false;
+  }
+}
 
 /**
  * POST /auth/hooks/send-email
@@ -11,12 +28,16 @@ export const authHookRoutes = new Hono();
  *
  * Configurar en: Supabase Dashboard → Auth → Hooks → send_email
  * URL: https://<server>/auth/hooks/send-email
- * Secret: valor de SUPABASE_HOOK_SECRET
+ * Secret (Supabase): v1,whsec_<SUPABASE_HOOK_SECRET en base64>
+ * Env var Railway: SUPABASE_HOOK_SECRET=<el valor base64>
  */
 authHookRoutes.post('/send-email', async (c) => {
-  // Verificar secret del hook
-  const authHeader = c.req.header('Authorization');
-  if (!config.SUPABASE_HOOK_SECRET || authHeader !== `Bearer ${config.SUPABASE_HOOK_SECRET}`) {
+  const webhookId = c.req.header('webhook-id') ?? '';
+  const webhookTimestamp = c.req.header('webhook-timestamp') ?? '';
+  const webhookSignature = c.req.header('webhook-signature') ?? '';
+  const rawBody = await c.req.text();
+
+  if (!config.SUPABASE_HOOK_SECRET || !verifySignature(rawBody, webhookId, webhookTimestamp, webhookSignature, config.SUPABASE_HOOK_SECRET)) {
     logger.warn('Auth hook: unauthorized request');
     return c.json({ error: 'No autorizado' }, 401);
   }
@@ -26,7 +47,7 @@ authHookRoutes.post('/send-email', async (c) => {
     return c.json({ error: 'Email service not configured' }, 500);
   }
 
-  const body = await c.req.json();
+  const body = JSON.parse(rawBody);
   const { user, email_data } = body as {
     user: { email: string; user_metadata?: { full_name?: string } };
     email_data: {
