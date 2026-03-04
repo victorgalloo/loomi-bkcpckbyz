@@ -1,12 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 
 export default function AuthCallbackPage() {
+  return <Suspense><AuthCallbackContent /></Suspense>;
+}
+
+function AuthCallbackContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next') ?? '/inbox';
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Confirmando tu cuenta...');
 
@@ -33,7 +39,7 @@ export default function AuthCallbackPage() {
               setTimeout(() => router.push('/auth/reset-password'), 1000);
             } else {
               setMessage('¡Cuenta confirmada! Redirigiendo...');
-              setTimeout(() => router.push('/inbox'), 1500);
+              setTimeout(() => router.push(next), 1500);
             }
             return;
           }
@@ -44,7 +50,7 @@ export default function AuthCallbackPage() {
         if (session) {
           setStatus('success');
           setMessage('¡Sesión activa! Redirigiendo...');
-          setTimeout(() => router.push('/inbox'), 1000);
+          setTimeout(() => router.push(next), 1000);
         } else {
           setStatus('error');
         }

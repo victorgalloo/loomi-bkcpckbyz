@@ -75,10 +75,15 @@ conversationRoutes.patch('/:id', async (c) => {
       .in('status', ['pending', 'accepted']);
 
     if (openHandoffs?.length) {
-      await getSupabase()
+      const { error: handoffError } = await getSupabase()
         .from('handoffs')
         .update({ status: 'resolved', resolved_at: new Date().toISOString() })
         .in('id', openHandoffs.map(h => h.id));
+      if (handoffError) {
+        logger.error({ error: handoffError, convId }, 'Failed to resolve handoffs when returning to bot');
+      } else {
+        logger.info({ convId, count: openHandoffs.length }, 'Handoffs auto-resolved via return-to-bot');
+      }
     }
   }
 

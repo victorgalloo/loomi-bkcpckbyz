@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
-import { Shield, Users, ChevronDown, Power, PowerOff, Clock, Building2 } from 'lucide-react';
+import { Shield, Users, ChevronDown, Power, PowerOff, Clock, Building2, Trash2 } from 'lucide-react';
 
 interface Account {
   id: string;
@@ -45,6 +45,22 @@ export default function AdminPage() {
     setActionLoading(`${orgId}:${action}`);
     try {
       await api.post(`/api/admin/accounts/${orgId}/${action}`, body);
+      await fetchAccounts();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error';
+      alert(msg);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const doDelete = async (acc: Account) => {
+    const name = acc.agent_configs?.[0]?.business_name || acc.name;
+    if (!confirm(`¿Eliminar "${name}" y TODOS sus datos? Esta acción no se puede deshacer.`)) return;
+    if (!confirm(`¿Estás seguro? Se eliminarán conversaciones, leads, mensajes y toda la configuración de "${name}".`)) return;
+    setActionLoading(`${acc.id}:delete`);
+    try {
+      await api.delete(`/api/admin/accounts/${acc.id}`);
       await fetchAccounts();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error';
@@ -201,6 +217,14 @@ export default function AdminPage() {
                           Extender
                         </button>
                       )}
+                      <button
+                        onClick={() => doDelete(acc)}
+                        disabled={!!actionLoading}
+                        className="px-2 py-1 rounded-lg text-xs font-medium text-error hover:bg-error/10 transition-colors disabled:opacity-50"
+                        title="Eliminar cuenta"
+                      >
+                        {actionLoading === `${acc.id}:delete` ? '...' : <Trash2 className="h-3.5 w-3.5" />}
+                      </button>
                     </div>
                   </td>
                 </tr>

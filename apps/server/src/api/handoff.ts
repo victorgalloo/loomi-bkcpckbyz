@@ -46,8 +46,23 @@ handoffRoutes.post('/:id/resolve', async (c) => {
 
   const handoffs = await listHandoffs(orgId);
   const handoff = handoffs.find((h) => h.id === handoffId);
+  if (!handoff) {
+    return c.json({ error: 'Handoff no encontrado' }, 404);
+  }
 
-  if (handoff?.conversation_id) {
+  // Mark handoff as resolved FIRST so the self-healing in processIncomingMessage
+  // can detect there are no active handoffs and auto-recover the conversation
+  await updateHandoff(handoffId, { status: 'resolved', resolved_at: new Date().toISOString() });
+
+  if (handoff.conversation_id) {
+    // Always set conversation back to active, even if WhatsApp send fails
+    try {
+      await updateConversation(handoff.conversation_id, { status: 'active' } as any);
+      logger.info({ conversationId: handoff.conversation_id, orgId }, 'Handoff resolved, conversation set back to active');
+    } catch (err) {
+      logger.error({ err, conversationId: handoff.conversation_id }, 'Failed to set conversation back to active');
+    }
+
     const conv = await getConversation(handoff.conversation_id);
     if (conv?.phone_number) {
       try {
@@ -60,9 +75,7 @@ handoffRoutes.post('/:id/resolve', async (c) => {
         logger.warn({ err }, 'Failed to send resolve WhatsApp message to customer');
       }
     }
-    await updateConversation(handoff.conversation_id, { status: 'active' } as any);
   }
 
-  await updateHandoff(handoffId, { status: 'resolved', resolved_at: new Date().toISOString() });
   return c.json({ ok: true });
 });

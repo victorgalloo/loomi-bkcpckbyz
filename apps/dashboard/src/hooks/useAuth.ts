@@ -44,7 +44,9 @@ export function useAuth() {
     if (error) throw error;
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, fullName: string) => {
+  const signUp = useCallback(async (email: string, password: string, fullName: string, next?: string) => {
+    const confirmUrl = new URL(`${window.location.origin}/auth/confirm`);
+    if (next) confirmUrl.searchParams.set('next', next);
     const { error } = await supabase.auth.signUp({
       email,
       password,

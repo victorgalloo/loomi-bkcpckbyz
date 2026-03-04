@@ -5,6 +5,20 @@ import type { AgentConfig } from '@loomi/shared';
 import { logger } from '../logger.js';
 import { sendHandoffNotification } from './notifications.js';
 
+/**
+ * Check if a conversation has any open (pending/accepted) handoffs.
+ * If not, the conversation is stuck in handoff status and should be auto-recovered.
+ */
+async function hasActiveHandoffs(conversationId: string): Promise<boolean> {
+  const { data } = await getSupabase()
+    .from('handoffs')
+    .select('id')
+    .eq('conversation_id', conversationId)
+    .in('status', ['pending', 'accepted'])
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
 export async function processIncomingMessage(
   orgId: string,
   agentConfig: AgentConfig,
@@ -22,8 +36,19 @@ export async function processIncomingMessage(
   const conv = await getOrCreateConversation(orgId, phoneNumber, contactName);
 
   if (conv.status === 'handoff') {
-    await addMessage(conv.id, 'user', messageText, waMessageId);
-    return { reply: '', conversationId: conv.id };
+    // Check if there are actually open handoffs — if not, auto-recover
+    const stillInHandoff = await hasActiveHandoffs(conv.id);
+    if (stillInHandoff) {
+      await addMessage(conv.id, 'user', messageText, waMessageId);
+      return { reply: '', conversationId: conv.id };
+    }
+    // No open handoffs — conversation is stuck, auto-recover to active
+    logger.warn({ conversationId: conv.id, phoneNumber }, 'Conversation stuck in handoff with no active handoffs, auto-recovering to active');
+    try {
+      await updateConversation(conv.id, { status: 'active' } as any);
+    } catch (err) {
+      logger.error({ err, conversationId: conv.id }, 'Failed to auto-recover conversation status, proceeding anyway');
+    }
   }
 
   await addMessage(conv.id, 'user', messageText, waMessageId);
@@ -68,7 +93,11 @@ export async function processIncomingMessage(
   if (aiResponse.lead_score_delta !== 0) await updateLeadScore(lead.id, aiResponse.lead_score_delta);
 
   if (aiResponse.conversation_summary) {
-    await updateConversation(conv.id, { summary: aiResponse.conversation_summary } as any);
+    try {
+      await updateConversation(conv.id, { summary: aiResponse.conversation_summary } as any);
+    } catch (err) {
+      logger.warn({ err, conversationId: conv.id }, 'Failed to update conversation summary');
+    }
   }
 
   // Auto-book appointment if AI scheduled one

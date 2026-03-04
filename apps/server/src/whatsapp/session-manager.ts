@@ -3,6 +3,8 @@ import makeWASocket, {
   makeCacheableSignalKeyStore,
   fetchLatestBaileysVersion,
   DisconnectReason,
+  isLidUser,
+  jidDecode,
   type WASocket,
 } from 'baileys';
 import { Boom } from '@hapi/boom';
@@ -194,10 +196,41 @@ export const sessionManager = {
         const jid = msg.key.remoteJid;
         if (!jid || jid.endsWith('@g.us')) continue;
 
+        // Resolve phone number from JID — Baileys v7 may use LID JIDs instead of phone numbers
+        let phoneNumber: string | null = null;
+        if (isLidUser(jid)) {
+          // Try remoteJidAlt first (Baileys provides the PN JID as alternative)
+          const altJid = msg.key.remoteJidAlt;
+          if (altJid && !isLidUser(altJid)) {
+            const decoded = jidDecode(altJid);
+            if (decoded?.user) phoneNumber = `+${decoded.user}`;
+          }
+          // Fall back to LID mapping store
+          if (!phoneNumber) {
+            try {
+              const pnJid = await socket.signalRepository.lidMapping.getPNForLID(jid);
+              if (pnJid) {
+                const decoded = jidDecode(pnJid);
+                if (decoded?.user) phoneNumber = `+${decoded.user}`;
+              }
+            } catch (err) {
+              logger.warn({ err, jid, orgId }, 'Failed to resolve LID to phone number via mapping');
+            }
+          }
+          if (!phoneNumber) {
+            logger.warn({ jid, orgId, msgId: msg.key.id }, 'Could not resolve LID to phone number, skipping message');
+            continue;
+          }
+        } else {
+          const decoded = jidDecode(jid);
+          phoneNumber = decoded?.user ? `+${decoded.user}` : null;
+          if (!phoneNumber) continue;
+        }
+
         try { await socket.presenceSubscribe(jid); await socket.sendPresenceUpdate('composing', jid); } catch {}
 
         await handleIncomingMessage(
-          { orgId, phoneNumber: '+' + jid.split('@')[0], contactName: msg.pushName ?? undefined, messageText: text, whatsappMessageId: msg.key.id ?? '' },
+          { orgId, phoneNumber, contactName: msg.pushName ?? undefined, messageText: text, whatsappMessageId: msg.key.id ?? '' },
           agentConfig,
           async (_to, reply) => { await socket.sendMessage(jid, { text: reply }); }
         );

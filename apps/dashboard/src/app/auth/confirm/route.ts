@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
     if (!error && data.session) {
       // Redirect to callback page with tokens in hash so the client can pick them up
       const redirectUrl = new URL('/auth/callback', request.url);
+      if (next !== '/inbox') redirectUrl.searchParams.set('next', next);
       redirectUrl.hash = `access_token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&type=${type}`;
       return NextResponse.redirect(redirectUrl);
     }

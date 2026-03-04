@@ -28,7 +28,12 @@ export async function handleIncomingMessage(
     );
 
     if (result.reply) {
-      await sendReply(phoneNumber, result.reply);
+      try {
+        await sendReply(phoneNumber, result.reply);
+        logger.info({ orgId, phoneNumber, conversationId: result.conversationId }, 'Reply sent to WhatsApp');
+      } catch (sendError) {
+        logger.error({ error: sendError, orgId, phoneNumber, conversationId: result.conversationId }, 'Failed to send reply to WhatsApp');
+      }
     }
   } catch (error) {
     logger.error({ error, orgId, phoneNumber, whatsappMessageId }, 'Error processing incoming message');

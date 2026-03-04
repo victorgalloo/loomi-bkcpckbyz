@@ -79,7 +79,8 @@ export async function getConversation(convId: string): Promise<Conversation | nu
 }
 
 export async function updateConversation(convId: string, updates: Partial<Conversation>): Promise<void> {
-  await sb().from('conversations').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', convId);
+  const { error } = await sb().from('conversations').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', convId);
+  if (error) throw new Error(`updateConversation failed for ${convId}: ${error.message}`);
 }
 
 // ============================================================================
@@ -159,7 +160,7 @@ export async function getLead(leadId: string): Promise<Lead | null> {
 export async function createHandoff(orgId: string, conversationId: string, reason: string): Promise<Handoff> {
   const { data, error } = await sb().from('handoffs').insert({ organization_id: orgId, conversation_id: conversationId, reason }).select().single();
   if (error) throw error;
-  await sb().from('conversations').update({ status: 'handoff', updated_at: new Date().toISOString() }).eq('id', conversationId);
+  await updateConversation(conversationId, { status: 'handoff' } as any);
   return data;
 }
 
@@ -178,7 +179,8 @@ export async function listHandoffs(orgId: string, status?: string) {
 }
 
 export async function updateHandoff(handoffId: string, updates: { status?: string; assigned_to?: string; resolved_at?: string }): Promise<void> {
-  await sb().from('handoffs').update(updates).eq('id', handoffId);
+  const { error } = await sb().from('handoffs').update(updates).eq('id', handoffId);
+  if (error) throw new Error(`updateHandoff failed for ${handoffId}: ${error.message}`);
 }
 
 // ============================================================================

@@ -107,6 +107,55 @@ adminRoutes.post('/accounts/:orgId/deactivate', async (c) => {
   return c.json({ ok: true });
 });
 
+// DELETE /admin/accounts/:orgId — delete an organization and all its data
+adminRoutes.delete('/accounts/:orgId', async (c) => {
+  const { userId } = getAuth(c);
+  const orgId = c.req.param('orgId');
+
+  // Prevent deleting your own org
+  const { data: profile } = await sb()
+    .from('profiles')
+    .select('organization_id')
+    .eq('id', userId)
+    .single();
+  if (profile?.organization_id === orgId) {
+    return c.json({ error: 'No puedes eliminar tu propia organización' }, 400);
+  }
+
+  // Get all conversation IDs for this org to delete messages
+  const { data: convs } = await sb()
+    .from('conversations')
+    .select('id')
+    .eq('organization_id', orgId);
+  const convIds = (convs || []).map(c => c.id);
+
+  // Delete in order respecting foreign keys
+  if (convIds.length > 0) {
+    await sb().from('messages').delete().in('conversation_id', convIds);
+    await sb().from('handoffs').delete().in('conversation_id', convIds);
+    await sb().from('appointments').delete().in('conversation_id', convIds);
+  }
+  await sb().from('conversations').delete().eq('organization_id', orgId);
+  await sb().from('leads').delete().eq('organization_id', orgId);
+  await sb().from('broadcast_messages').delete().eq('organization_id', orgId);
+  await sb().from('knowledge_documents').delete().eq('organization_id', orgId);
+  await sb().from('webhook_subscriptions').delete().eq('organization_id', orgId);
+  await sb().from('availability_rules').delete().eq('organization_id', orgId);
+  await sb().from('team_invites').delete().eq('organization_id', orgId);
+  await sb().from('whatsapp_sessions').delete().eq('organization_id', orgId);
+  await sb().from('agent_configs').delete().eq('organization_id', orgId);
+  await sb().from('profiles').delete().eq('organization_id', orgId);
+
+  const { error } = await sb().from('organizations').delete().eq('id', orgId);
+  if (error) {
+    logger.error({ error, orgId }, 'Admin: failed to delete account');
+    return c.json({ error: 'Error eliminando cuenta' }, 500);
+  }
+
+  logger.info({ orgId, deletedBy: userId }, 'Admin: account deleted');
+  return c.json({ ok: true });
+});
+
 // POST /admin/accounts/:orgId/extend-trial — extend trial by N days
 adminRoutes.post('/accounts/:orgId/extend-trial', async (c) => {
   const orgId = c.req.param('orgId');

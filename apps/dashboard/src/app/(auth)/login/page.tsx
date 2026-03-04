@@ -23,6 +23,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const confirmed = searchParams.get('confirmed') === 'true';
   const authError = searchParams.get('error');
+  const next = searchParams.get('next') ?? '/inbox';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +32,7 @@ function LoginContent() {
 
     try {
       await signIn(email, password);
-      router.push('/inbox');
+      router.push(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al iniciar sesión');
     } finally {
