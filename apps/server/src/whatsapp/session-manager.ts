@@ -230,7 +230,7 @@ export const sessionManager = {
         try { await socket.presenceSubscribe(jid); await socket.sendPresenceUpdate('composing', jid); } catch {}
 
         await handleIncomingMessage(
-          { orgId, phoneNumber, contactName: msg.pushName ?? undefined, messageText: text, whatsappMessageId: msg.key.id ?? '' },
+          { orgId, phoneNumber, contactName: msg.pushName ?? undefined, messageText: text, whatsappMessageId: msg.key.id ?? '', whatsappJid: jid },
           agentConfig,
           async (_to, reply) => { await socket.sendMessage(jid, { text: reply }); }
         );
@@ -255,9 +255,12 @@ export const sessionManager = {
     await db.upsertWhatsAppSession(orgId, { status: 'disconnected', qr_code: null });
   },
 
-  async sendMessage(orgId: string, phoneNumber: string, text: string): Promise<void> {
+  async sendMessage(orgId: string, phoneNumber: string, text: string, jid?: string): Promise<void> {
     const socket = activeSockets.get(orgId);
     if (!socket) throw new Error('No active WhatsApp connection');
-    await socket.sendMessage(phoneNumber.replace('+', '') + '@s.whatsapp.net', { text });
+    // Use the original JID if available (required for LID users); otherwise reconstruct from phone number
+    const targetJid = jid || (phoneNumber.replace('+', '') + '@s.whatsapp.net');
+    logger.debug({ orgId, phoneNumber, jid, targetJid }, 'Sending WhatsApp message');
+    await socket.sendMessage(targetJid, { text });
   },
 };

@@ -25,7 +25,8 @@ export async function processIncomingMessage(
   phoneNumber: string,
   messageText: string,
   contactName?: string,
-  waMessageId?: string
+  waMessageId?: string,
+  whatsappJid?: string
 ): Promise<{ reply: string; conversationId: string }> {
 
   if (waMessageId && await messageExists(waMessageId)) {
@@ -34,6 +35,18 @@ export async function processIncomingMessage(
   }
 
   const conv = await getOrCreateConversation(orgId, phoneNumber, contactName);
+
+  // Store original WhatsApp JID so manual sends from the portal work correctly
+  // (LID users can't be reached by reconstructing JID from phone number)
+  if (whatsappJid && (conv.metadata as any)?.whatsapp_jid !== whatsappJid) {
+    try {
+      await updateConversation(conv.id, {
+        metadata: { ...(conv.metadata as any), whatsapp_jid: whatsappJid },
+      } as any);
+    } catch (err) {
+      logger.warn({ err, conversationId: conv.id }, 'Failed to store WhatsApp JID in conversation metadata');
+    }
+  }
 
   if (conv.status === 'handoff') {
     // Check if there are actually open handoffs — if not, auto-recover

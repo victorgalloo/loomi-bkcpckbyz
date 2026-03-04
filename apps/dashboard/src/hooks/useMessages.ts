@@ -120,14 +120,23 @@ export function useMessages(conversationId: string | null) {
       setMessages((prev) => [...prev, optimisticMsg]);
 
       try {
-        const saved = await api.post<Message>(`/api/conversations/${conversationId}/send`, { message: content });
+        const saved = await api.post<Message & { whatsapp_sent?: boolean; whatsapp_error?: string | null }>(
+          `/api/conversations/${conversationId}/send`,
+          { message: content }
+        );
         // Replace optimistic message with the real one from the server
         setMessages((prev) =>
           prev.map((m) => (m.id === optimisticMsg.id ? saved : m))
         );
+        // Throw if WhatsApp send failed so caller can show warning
+        if (saved.whatsapp_sent === false) {
+          throw new Error(saved.whatsapp_error || 'No se pudo enviar por WhatsApp');
+        }
       } catch (err) {
-        // Remove optimistic message on failure
-        setMessages((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
+        // Only remove optimistic message if the API call itself failed (not WhatsApp)
+        if (!(err instanceof Error && err.message.includes('WhatsApp'))) {
+          setMessages((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
+        }
         throw err;
       }
     },

@@ -8,6 +8,7 @@ export interface IncomingMessage {
   contactName?: string;
   messageText: string;
   whatsappMessageId: string;
+  whatsappJid?: string;
 }
 
 export async function handleIncomingMessage(
@@ -15,7 +16,7 @@ export async function handleIncomingMessage(
   agentConfig: AgentConfig,
   sendReply: (phoneNumber: string, text: string) => Promise<void>
 ): Promise<void> {
-  const { orgId, phoneNumber, contactName, messageText, whatsappMessageId } = msg;
+  const { orgId, phoneNumber, contactName, messageText, whatsappMessageId, whatsappJid } = msg;
 
   try {
     const result = await processIncomingMessage(
@@ -24,7 +25,8 @@ export async function handleIncomingMessage(
       phoneNumber,
       messageText,
       contactName,
-      whatsappMessageId
+      whatsappMessageId,
+      whatsappJid
     );
 
     if (result.reply) {

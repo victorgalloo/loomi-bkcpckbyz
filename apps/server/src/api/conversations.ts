@@ -155,11 +155,16 @@ conversationRoutes.post('/:id/send', requireRole('admin', 'agent'), async (c) =>
   const conv = await getConversation(c.req.param('id'));
   if (!conv) return c.json({ error: 'Conversación no encontrada' }, 404);
   const msg = await addMessage(conv.id, 'assistant', message);
+  let whatsapp_sent = false;
+  let whatsapp_error: string | null = null;
   try {
-    await sessionManager.sendMessage(orgId, conv.phone_number, message);
-    logger.info({ orgId, convId: conv.id, phone: conv.phone_number }, 'Human reply sent to WhatsApp');
-  } catch (err) {
+    const storedJid = (conv.metadata as any)?.whatsapp_jid as string | undefined;
+    await sessionManager.sendMessage(orgId, conv.phone_number, message, storedJid);
+    whatsapp_sent = true;
+    logger.info({ orgId, convId: conv.id, phone: conv.phone_number, jid: storedJid }, 'Human reply sent to WhatsApp');
+  } catch (err: any) {
+    whatsapp_error = err.message || 'Error desconocido';
     logger.error({ err, orgId, convId: conv.id, phone: conv.phone_number }, 'WhatsApp send failed, message saved to DB only');
   }
-  return c.json(msg);
+  return c.json({ ...msg, whatsapp_sent, whatsapp_error });
 });

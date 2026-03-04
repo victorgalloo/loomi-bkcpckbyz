@@ -59,7 +59,12 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
       }
       await sendMessage(text);
     } catch (err: any) {
-      toast.error(err.message || 'Error al enviar mensaje');
+      const msg = err.message || 'Error al enviar mensaje';
+      if (msg.includes('WhatsApp')) {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
     }
   }, [conversationId, conversation?.status, sendMessage, refetch]);
 

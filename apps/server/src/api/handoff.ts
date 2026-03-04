@@ -24,10 +24,12 @@ handoffRoutes.post('/:id/accept', requireRole('admin', 'agent'), async (c) => {
     const conv = await getConversation(handoff.conversation_id);
     if (conv?.phone_number) {
       try {
+        const storedJid = (conv.metadata as any)?.whatsapp_jid as string | undefined;
         await sessionManager.sendMessage(
           orgId,
           conv.phone_number,
           'Un agente humano tomará tu conversación. Te atenderemos en breve.',
+          storedJid,
         );
       } catch (err) {
         logger.warn({ err }, 'Failed to send accept WhatsApp message to customer');
@@ -66,10 +68,12 @@ handoffRoutes.post('/:id/resolve', requireRole('admin', 'agent'), async (c) => {
     const conv = await getConversation(handoff.conversation_id);
     if (conv?.phone_number) {
       try {
+        const storedJid = (conv.metadata as any)?.whatsapp_jid as string | undefined;
         await sessionManager.sendMessage(
           orgId,
           conv.phone_number,
           'Tu consulta ha sido resuelta. Si necesitas algo más, ¡escríbenos!',
+          storedJid,
         );
       } catch (err) {
         logger.warn({ err }, 'Failed to send resolve WhatsApp message to customer');

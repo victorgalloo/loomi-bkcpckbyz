@@ -46,8 +46,9 @@ export async function checkStaleConversations(): Promise<void> {
       const agentConfig = await getAgentConfig(conv.organization_id);
       if (!agentConfig) continue;
 
-      // Send via WhatsApp
-      await sessionManager.sendMessage(conv.organization_id, conv.phone_number, FOLLOW_UP_MESSAGE);
+      // Send via WhatsApp — use stored JID for LID users
+      const storedJid = (metadata as any)?.whatsapp_jid as string | undefined;
+      await sessionManager.sendMessage(conv.organization_id, conv.phone_number, FOLLOW_UP_MESSAGE, storedJid);
 
       // Save to DB
       await addMessage(conv.id, 'assistant', FOLLOW_UP_MESSAGE);
