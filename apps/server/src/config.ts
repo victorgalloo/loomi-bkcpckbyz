@@ -25,6 +25,9 @@ const envSchema = z.object({
 
   // Resend (email notifications)
   RESEND_API_KEY: z.string().default(''),
+
+  // Supabase Auth Hook secret (for send_email hook verification)
+  SUPABASE_HOOK_SECRET: z.string().default(''),
 });
 
 export const config = envSchema.parse(process.env);

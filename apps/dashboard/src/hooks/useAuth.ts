@@ -52,7 +52,7 @@ export function useAuth() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/confirm`,
+        emailRedirectTo: confirmUrl.toString(),
       },
     });
     if (error) throw error;
