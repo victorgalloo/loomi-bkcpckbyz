@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { getAgentConfig, upsertAgentConfig } from '../db/queries.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
 import { sanitizeObject } from '../utils/sanitize.js';
 
@@ -12,7 +12,7 @@ settingsRoutes.get('/', async (c) => {
   return c.json({ agent_config: agentConfig });
 });
 
-settingsRoutes.put('/', async (c) => {
+settingsRoutes.put('/', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
   const sanitized = sanitizeObject(body, ['business_name', 'business_description', 'custom_personality', 'after_hours_message', 'target_audience']);
@@ -20,7 +20,7 @@ settingsRoutes.put('/', async (c) => {
   return c.json(updated);
 });
 
-settingsRoutes.put('/agent', async (c) => {
+settingsRoutes.put('/agent', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
   const sanitized = sanitizeObject(body, ['business_name', 'business_description', 'custom_personality', 'after_hours_message', 'target_audience']);

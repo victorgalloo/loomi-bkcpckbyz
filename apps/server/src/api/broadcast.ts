@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { listLeads } from '../db/queries.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
@@ -8,7 +8,7 @@ export const broadcastRoutes = new Hono();
 
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
 
-broadcastRoutes.post('/', async (c) => {
+broadcastRoutes.post('/', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const { message, phone_numbers, filter } = await c.req.json();
 

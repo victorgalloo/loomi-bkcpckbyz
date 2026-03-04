@@ -4,10 +4,13 @@ import { logger } from '../logger.js';
 
 const sb = () => getSupabase();
 
+export type UserRole = 'admin' | 'agent' | 'viewer';
+
 export interface AuthContext {
   userId: string;
   orgId: string;
   email: string;
+  role: UserRole;
 }
 
 /**
@@ -98,21 +101,24 @@ export async function authMiddleware(c: Context, next: Next) {
   // Look up user's profile → org
   const { data: profile } = await sb()
     .from('profiles')
-    .select('organization_id, onboarding_completed')
+    .select('organization_id, onboarding_completed, role')
     .eq('id', user.id)
     .single();
 
   let orgId: string;
+  let userRole: UserRole = 'admin';
 
   const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
 
   if (profile?.organization_id) {
+    userRole = (profile.role as UserRole) || 'admin';
     // Profile exists. If onboarding isn't complete, check for pending invites
     // (DB trigger may have created a new org before the invite could be accepted)
     if (!profile.onboarding_completed) {
       const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, true);
       if (invite) {
         orgId = invite.orgId;
+        userRole = invite.role as UserRole;
       } else {
         orgId = profile.organization_id;
       }
@@ -126,15 +132,16 @@ export async function authMiddleware(c: Context, next: Next) {
 
     const { data: retryProfile } = await sb()
       .from('profiles')
-      .select('organization_id, onboarding_completed')
+      .select('organization_id, onboarding_completed, role')
       .eq('id', user.id)
       .single();
 
     if (retryProfile?.organization_id) {
+      userRole = (retryProfile.role as UserRole) || 'admin';
       // Profile was created by trigger. Still check for pending invites.
       if (!retryProfile.onboarding_completed) {
         const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, true);
-        orgId = invite ? invite.orgId : retryProfile.organization_id;
+        if (invite) { orgId = invite.orgId; userRole = invite.role as UserRole; } else { orgId = retryProfile.organization_id; }
       } else {
         orgId = retryProfile.organization_id;
       }
@@ -143,6 +150,7 @@ export async function authMiddleware(c: Context, next: Next) {
       const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, false);
       if (invite) {
         orgId = invite.orgId;
+        userRole = invite.role as UserRole;
       } else {
         // No pending invite — create org + profile manually
         const orgName = `${userName}'s Business`;
@@ -193,11 +201,25 @@ export async function authMiddleware(c: Context, next: Next) {
     }
   }
 
-  c.set('auth', { userId: user.id, orgId, email: user.email || '' } as AuthContext);
+  c.set('auth', { userId: user.id, orgId, email: user.email || '', role: userRole } as AuthContext);
   await next();
 }
 
 /** Helper to get auth context from Hono context */
 export function getAuth(c: Context): AuthContext {
   return c.get('auth') as AuthContext;
+}
+
+/**
+ * Middleware factory: restrict access to specific roles.
+ * Usage: router.use(requireRole('admin')) or requireRole('admin', 'agent')
+ */
+export function requireRole(...allowed: UserRole[]) {
+  return async (c: Context, next: Next) => {
+    const auth = getAuth(c);
+    if (!allowed.includes(auth.role)) {
+      return c.json({ error: 'No tienes permisos para esta acción' }, 403);
+    }
+    await next();
+  };
 }

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { listConversations, getConversation, getMessages, updateConversation, addMessage, exportConversations, searchMessages } from '../db/queries.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
@@ -58,7 +58,7 @@ conversationRoutes.get('/:id', async (c) => {
   return c.json({ ...conv, messages });
 });
 
-conversationRoutes.patch('/:id', async (c) => {
+conversationRoutes.patch('/:id', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
   const convId = c.req.param('id');
@@ -92,7 +92,7 @@ conversationRoutes.patch('/:id', async (c) => {
 });
 
 // Tags
-conversationRoutes.post('/:id/tags', async (c) => {
+conversationRoutes.post('/:id/tags', requireRole('admin', 'agent'), async (c) => {
   const { tag } = await c.req.json();
   if (!tag) return c.json({ error: 'Tag requerido' }, 400);
   const conv = await getConversation(c.req.param('id'));
@@ -102,7 +102,7 @@ conversationRoutes.post('/:id/tags', async (c) => {
   return c.json({ tags });
 });
 
-conversationRoutes.delete('/:id/tags/:tag', async (c) => {
+conversationRoutes.delete('/:id/tags/:tag', requireRole('admin', 'agent'), async (c) => {
   const conv = await getConversation(c.req.param('id'));
   if (!conv) return c.json({ error: 'Not found' }, 404);
   const tags = (conv.tags || []).filter((t: string) => t !== c.req.param('tag'));
@@ -111,7 +111,7 @@ conversationRoutes.delete('/:id/tags/:tag', async (c) => {
 });
 
 // Pin/unpin
-conversationRoutes.post('/:id/pin', async (c) => {
+conversationRoutes.post('/:id/pin', requireRole('admin', 'agent'), async (c) => {
   const conv = await getConversation(c.req.param('id'));
   if (!conv) return c.json({ error: 'Not found' }, 404);
   const pinned = !conv.pinned;
@@ -125,7 +125,7 @@ conversationRoutes.post('/:id/read', async (c) => {
   return c.json({ ok: true });
 });
 
-conversationRoutes.post('/:id/send', async (c) => {
+conversationRoutes.post('/:id/send', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const { message } = await c.req.json();
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);

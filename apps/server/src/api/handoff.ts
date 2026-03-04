@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { listHandoffs, updateHandoff, getConversation, updateConversation } from '../db/queries.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
 import { logger } from '../logger.js';
 
@@ -13,7 +13,7 @@ handoffRoutes.get('/', async (c) => {
   return c.json({ data: handoffs });
 });
 
-handoffRoutes.post('/:id/accept', async (c) => {
+handoffRoutes.post('/:id/accept', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const handoffId = c.req.param('id');
 
@@ -40,7 +40,7 @@ handoffRoutes.post('/:id/accept', async (c) => {
   return c.json({ ok: true });
 });
 
-handoffRoutes.post('/:id/resolve', async (c) => {
+handoffRoutes.post('/:id/resolve', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const handoffId = c.req.param('id');
 

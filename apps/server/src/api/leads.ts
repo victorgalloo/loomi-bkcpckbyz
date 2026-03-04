@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { listLeads, getLead, updateLead } from '../db/queries.js';
 import { getSupabase } from '../db/client.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 
 export const leadRoutes = new Hono();
 
@@ -48,7 +48,7 @@ leadRoutes.get('/:id', async (c) => {
   return c.json(lead);
 });
 
-leadRoutes.post('/bulk', async (c) => {
+leadRoutes.post('/bulk', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const { ids, action, status } = await c.req.json();
   if (!ids?.length) return c.json({ error: 'IDs requeridos' }, 400);
@@ -64,7 +64,7 @@ leadRoutes.post('/bulk', async (c) => {
   return c.json({ ok: true, affected: ids.length });
 });
 
-leadRoutes.patch('/:id', async (c) => {
+leadRoutes.patch('/:id', requireRole('admin', 'agent'), async (c) => {
   const body = await c.req.json();
   await updateLead(c.req.param('id'), body);
   const updated = await getLead(c.req.param('id'));
@@ -72,7 +72,7 @@ leadRoutes.patch('/:id', async (c) => {
 });
 
 // ── Tags ──────────────────────────────────────────────────────────────────
-leadRoutes.post('/:id/tags', async (c) => {
+leadRoutes.post('/:id/tags', requireRole('admin', 'agent'), async (c) => {
   const { tag } = await c.req.json();
   if (!tag) return c.json({ error: 'Tag requerido' }, 400);
   const leadId = c.req.param('id');
@@ -82,7 +82,7 @@ leadRoutes.post('/:id/tags', async (c) => {
   return c.json({ tags });
 });
 
-leadRoutes.delete('/:id/tags/:tag', async (c) => {
+leadRoutes.delete('/:id/tags/:tag', requireRole('admin', 'agent'), async (c) => {
   const leadId = c.req.param('id');
   const tagToRemove = decodeURIComponent(c.req.param('tag'));
   const { data: lead } = await getSupabase().from('leads').select('tags').eq('id', leadId).single();
@@ -92,7 +92,7 @@ leadRoutes.delete('/:id/tags/:tag', async (c) => {
 });
 
 // ── Assignment ────────────────────────────────────────────────────────────
-leadRoutes.post('/:id/assign', async (c) => {
+leadRoutes.post('/:id/assign', requireRole('admin', 'agent'), async (c) => {
   const { user_id } = await c.req.json();
   await getSupabase().from('leads').update({ assigned_to: user_id || null, updated_at: new Date().toISOString() }).eq('id', c.req.param('id'));
   const updated = await getLead(c.req.param('id'));
@@ -100,7 +100,7 @@ leadRoutes.post('/:id/assign', async (c) => {
 });
 
 // ── Custom Fields ─────────────────────────────────────────────────────────
-leadRoutes.patch('/:id/custom-fields', async (c) => {
+leadRoutes.patch('/:id/custom-fields', requireRole('admin', 'agent'), async (c) => {
   const fields = await c.req.json();
   const leadId = c.req.param('id');
   const { data: lead } = await getSupabase().from('leads').select('custom_fields').eq('id', leadId).single();

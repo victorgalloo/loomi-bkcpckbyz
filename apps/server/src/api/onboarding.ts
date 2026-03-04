@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { getAgentConfig, upsertAgentConfig } from '../db/queries.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { logger } from '../logger.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
@@ -18,7 +18,7 @@ const anthropic = new Anthropic({
 export const onboardingRoutes = new Hono();
 
 // Scrape a website and extract business info + products (v2 — multi-page smart parser)
-onboardingRoutes.post('/scrape-website', async (c) => {
+onboardingRoutes.post('/scrape-website', requireRole('admin'), async (c) => {
   const { url } = await c.req.json();
   if (!url) return c.json({ error: 'URL requerida' }, 400);
 
@@ -50,7 +50,7 @@ onboardingRoutes.post('/scrape-website', async (c) => {
 });
 
 // Upload document (PDF, DOCX, TXT) and extract business data
-onboardingRoutes.post('/upload-document', async (c) => {
+onboardingRoutes.post('/upload-document', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
 
   const body = await c.req.parseBody();
@@ -116,7 +116,7 @@ onboardingRoutes.post('/upload-document', async (c) => {
 });
 
 // Smart config chat — natural language to configure the bot
-onboardingRoutes.post('/config-chat', async (c) => {
+onboardingRoutes.post('/config-chat', requireRole('admin'), async (c) => {
   const { message, current_config } = await c.req.json();
   if (!message) return c.json({ error: 'Mensaje requerido' }, 400);
 
@@ -200,7 +200,7 @@ Sé amigable y guía al usuario para configurar todo lo necesario.`,
 });
 
 // Save onboarding config (bulk update)
-onboardingRoutes.post('/save', async (c) => {
+onboardingRoutes.post('/save', requireRole('admin'), async (c) => {
   const body = await c.req.json();
   const { orgId, userId } = getAuth(c);
   const updated = await upsertAgentConfig(orgId, body);

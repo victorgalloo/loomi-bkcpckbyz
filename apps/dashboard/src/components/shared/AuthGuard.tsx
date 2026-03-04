@@ -1,14 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { api } from '@/lib/api';
 import { TrialExpired } from './TrialExpired';
 
+export type UserRole = 'admin' | 'agent' | 'viewer';
+
+interface UserRoleContextValue {
+  role: UserRole;
+  isAdmin: boolean;
+  canWrite: boolean; // admin or agent
+}
+
+const UserRoleContext = createContext<UserRoleContextValue>({
+  role: 'admin',
+  isAdmin: true,
+  canWrite: true,
+});
+
+export function useUserRole() {
+  return useContext(UserRoleContext);
+}
+
 /**
  * AuthGuard — protects dashboard routes.
- * 
+ *
  * Flow:
  * 1. Check Supabase session → no session = redirect to /login
  * 2. Check profile.onboarding_completed:
@@ -23,6 +41,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [trialExpired, setTrialExpired] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole>('admin');
   const router = useRouter();
   const pathname = usePathname();
 
@@ -49,9 +68,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         try {
           const { data: profile, error } = await supabase
             .from('profiles')
-            .select('onboarding_completed, organization_id')
+            .select('onboarding_completed, organization_id, role')
             .eq('id', session.user.id)
             .single();
+
+          // Set user role from profile
+          if (!error && profile?.role) {
+            if (!cancelled) setUserRole(profile.role as UserRole);
+          }
 
           // Only redirect if we have a definitive "not completed" answer
           if (!error && profile && profile.onboarding_completed === false) {
@@ -62,11 +86,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
               // Re-check profile — middleware may have accepted an invite
               const { data: freshProfile } = await supabase
                 .from('profiles')
-                .select('onboarding_completed, organization_id')
+                .select('onboarding_completed, organization_id, role')
                 .eq('id', session.user.id)
                 .single();
               if (freshProfile?.onboarding_completed === true) {
                 // Invite was auto-accepted — skip onboarding
+                if (freshProfile.role && !cancelled) setUserRole(freshProfile.role as UserRole);
                 if (!cancelled) { setAuthenticated(true); setLoading(false); }
                 return;
               }
@@ -151,5 +176,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!authenticated) return null;
 
-  return <>{children}</>;
+  const roleValue: UserRoleContextValue = {
+    role: userRole,
+    isAdmin: userRole === 'admin',
+    canWrite: userRole === 'admin' || userRole === 'agent',
+  };
+
+  return (
+    <UserRoleContext.Provider value={roleValue}>
+      {children}
+    </UserRoleContext.Provider>
+  );
 }

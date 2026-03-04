@@ -24,9 +24,23 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsSuperadmin } from '@/hooks/useAdmin';
+import { useUserRole } from './AuthGuard';
 import { cn } from '@/lib/utils';
 
-const sections = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  /** Which roles can see this item. Defaults to all roles. */
+  roles?: Array<'admin' | 'agent' | 'viewer'>;
+};
+
+type NavSection = {
+  label?: string;
+  items: NavItem[];
+};
+
+const sections: NavSection[] = [
   {
     items: [
       { href: '/inbox', label: 'Overview', icon: LayoutDashboard },
@@ -37,14 +51,14 @@ const sections = [
     items: [
       { href: '/leads/pipeline', label: 'Pipeline', icon: Kanban },
       { href: '/inbox', label: 'Inbox', icon: MessageSquare },
-      { href: '/broadcast', label: 'Broadcasts', icon: Send },
+      { href: '/broadcast', label: 'Broadcasts', icon: Send, roles: ['admin'] },
     ],
   },
   {
     label: 'Configurar',
     items: [
-      { href: '/settings', label: 'Setup', icon: Settings2 },
-      { href: '/handoff', label: 'Handoff', icon: FileText },
+      { href: '/settings', label: 'Setup', icon: Settings2, roles: ['admin'] },
+      { href: '/handoff', label: 'Handoff', icon: FileText, roles: ['admin', 'agent'] },
       { href: '/leads', label: 'Leads', icon: BookOpen },
     ],
   },
@@ -53,7 +67,7 @@ const sections = [
     items: [
       { href: '/analytics', label: 'Analytics', icon: BarChart3 },
       { href: '/calendar', label: 'Calendario', icon: Phone },
-      { href: '/test', label: 'Pruebas', icon: Settings },
+      { href: '/test', label: 'Pruebas', icon: Settings, roles: ['admin', 'agent'] },
     ],
   },
 ];
@@ -64,6 +78,7 @@ export function Sidebar({ mobile, onClose }: { mobile?: boolean; onClose?: () =>
   const pathname = usePathname();
   const { signOut, user } = useAuth();
   const isSuperadmin = useIsSuperadmin();
+  const { role } = useUserRole();
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -120,45 +135,49 @@ export function Sidebar({ mobile, onClose }: { mobile?: boolean; onClose?: () =>
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-3 px-2">
-        {sections.map((section, si) => (
-          <div key={si} className={si > 0 ? 'mt-4' : ''}>
-            {section.label && !collapsed && (
-              <p className="text-[11px] uppercase tracking-widest text-muted px-3 mb-2">
-                {section.label}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {section.items.map(item => {
-                const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={mobile ? onClose : undefined}
-                    className={cn(
-                      'relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors',
-                      isActive
-                        ? 'text-foreground font-medium'
-                        : 'text-muted hover:text-foreground hover:bg-surface'
-                    )}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="sidebar-active"
-                        className="absolute inset-0 bg-surface-2 rounded-xl"
-                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                      />
-                    )}
-                    <item.icon className="relative z-10 h-4 w-4 shrink-0" />
-                    {!collapsed && (
-                      <span className="relative z-10 truncate">{item.label}</span>
-                    )}
-                  </Link>
-                );
-              })}
+        {sections.map((section, si) => {
+          const visibleItems = section.items.filter(item => !item.roles || item.roles.includes(role));
+          if (visibleItems.length === 0) return null;
+          return (
+            <div key={si} className={si > 0 ? 'mt-4' : ''}>
+              {section.label && !collapsed && (
+                <p className="text-[11px] uppercase tracking-widest text-muted px-3 mb-2">
+                  {section.label}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {visibleItems.map(item => {
+                  const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={mobile ? onClose : undefined}
+                      className={cn(
+                        'relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors',
+                        isActive
+                          ? 'text-foreground font-medium'
+                          : 'text-muted hover:text-foreground hover:bg-surface'
+                      )}
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="sidebar-active"
+                          className="absolute inset-0 bg-surface-2 rounded-xl"
+                          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                        />
+                      )}
+                      <item.icon className="relative z-10 h-4 w-4 shrink-0" />
+                      {!collapsed && (
+                        <span className="relative z-10 truncate">{item.label}</span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Admin link */}

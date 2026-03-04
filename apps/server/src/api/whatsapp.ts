@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { getWhatsAppSession, upsertWhatsAppSession } from '../db/queries.js';
 import { sessionManager } from '../whatsapp/session-manager.js';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 
 export const whatsappRoutes = new Hono();
 
@@ -24,7 +24,7 @@ whatsappRoutes.get('/qr', async (c) => {
   });
 });
 
-whatsappRoutes.post('/connect', async (c) => {
+whatsappRoutes.post('/connect', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   await upsertWhatsAppSession(orgId, { status: 'connecting', qr_code: null });
   sessionManager.connect(orgId).catch(async (err) => {
@@ -34,13 +34,13 @@ whatsappRoutes.post('/connect', async (c) => {
   return c.json({ status: 'connecting' });
 });
 
-whatsappRoutes.post('/disconnect', async (c) => {
+whatsappRoutes.post('/disconnect', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   await sessionManager.disconnect(orgId);
   return c.json({ ok: true, status: 'disconnected' });
 });
 
-whatsappRoutes.post('/reset', async (c) => {
+whatsappRoutes.post('/reset', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   // Force disconnect + clear auth state
   try { await sessionManager.disconnect(orgId); } catch {}

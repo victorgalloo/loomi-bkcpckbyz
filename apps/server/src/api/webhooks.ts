@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
 import { logger } from '../logger.js';
 
@@ -14,7 +14,7 @@ webhookRoutes.get('/', async (c) => {
   return c.json({ data: data ?? [] });
 });
 
-webhookRoutes.post('/', async (c) => {
+webhookRoutes.post('/', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const { url, events, secret } = await c.req.json();
   if (!url || !events?.length) return c.json({ error: 'URL y eventos requeridos' }, 400);
@@ -31,7 +31,7 @@ webhookRoutes.post('/', async (c) => {
   return c.json(data, 201);
 });
 
-webhookRoutes.patch('/:id', async (c) => {
+webhookRoutes.patch('/:id', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
   const { data, error } = await sb().from('webhooks')
@@ -43,7 +43,7 @@ webhookRoutes.patch('/:id', async (c) => {
   return c.json(data);
 });
 
-webhookRoutes.delete('/:id', async (c) => {
+webhookRoutes.delete('/:id', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   await sb().from('webhooks').delete().eq('id', c.req.param('id')).eq('organization_id', orgId);
   return c.json({ ok: true });

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
 import { logger } from '../logger.js';
 
@@ -16,7 +16,7 @@ calendarRoutes.get('/availability', async (c) => {
   return c.json({ data: data ?? [] });
 });
 
-calendarRoutes.put('/availability', async (c) => {
+calendarRoutes.put('/availability', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const { rules } = await c.req.json();
   if (!Array.isArray(rules)) return c.json({ error: 'rules debe ser un array' }, 400);
@@ -66,7 +66,7 @@ calendarRoutes.get('/appointments', async (c) => {
   return c.json({ data: data ?? [] });
 });
 
-calendarRoutes.post('/appointments', async (c) => {
+calendarRoutes.post('/appointments', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
 
@@ -107,7 +107,7 @@ calendarRoutes.post('/appointments', async (c) => {
   return c.json(data, 201);
 });
 
-calendarRoutes.patch('/appointments/:id', async (c) => {
+calendarRoutes.patch('/appointments/:id', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   const body = await c.req.json();
   const { data, error } = await sb().from('appointments')
@@ -119,7 +119,7 @@ calendarRoutes.patch('/appointments/:id', async (c) => {
   return c.json(data);
 });
 
-calendarRoutes.delete('/appointments/:id', async (c) => {
+calendarRoutes.delete('/appointments/:id', requireRole('admin', 'agent'), async (c) => {
   const { orgId } = getAuth(c);
   await sb().from('appointments')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })

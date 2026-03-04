@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuth } from './middleware.js';
+import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
@@ -42,8 +42,8 @@ teamRoutes.get('/invites', async (c) => {
   return c.json({ data: data ?? [] });
 });
 
-// Send invite
-teamRoutes.post('/invites', async (c) => {
+// Send invite (admin only)
+teamRoutes.post('/invites', requireRole('admin'), async (c) => {
   const { orgId, userId } = getAuth(c);
   const { email, role } = await c.req.json();
 
@@ -125,8 +125,8 @@ teamRoutes.post('/invites', async (c) => {
   return c.json(invite, 201);
 });
 
-// Revoke invite
-teamRoutes.delete('/invites/:id', async (c) => {
+// Revoke invite (admin only)
+teamRoutes.delete('/invites/:id', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   await sb().from('team_invites').delete().eq('id', c.req.param('id')).eq('organization_id', orgId);
   return c.json({ ok: true });
@@ -178,8 +178,8 @@ teamRoutes.post('/invites/accept', async (c) => {
   return c.json({ ok: true, organization_id: invite.organization_id, role: invite.role });
 });
 
-// Update member role
-teamRoutes.patch('/members/:id', async (c) => {
+// Update member role (admin only)
+teamRoutes.patch('/members/:id', requireRole('admin'), async (c) => {
   const { orgId } = getAuth(c);
   const { role } = await c.req.json();
   if (!['admin', 'agent', 'viewer'].includes(role)) return c.json({ error: 'Rol no válido' }, 400);
@@ -188,8 +188,8 @@ teamRoutes.patch('/members/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-// Remove member
-teamRoutes.delete('/members/:id', async (c) => {
+// Remove member (admin only)
+teamRoutes.delete('/members/:id', requireRole('admin'), async (c) => {
   const { orgId, userId } = getAuth(c);
   const targetId = c.req.param('id');
   if (targetId === userId) return c.json({ error: 'No puedes eliminarte a ti mismo' }, 400);
