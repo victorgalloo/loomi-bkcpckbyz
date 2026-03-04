@@ -14,6 +14,7 @@ import { getSupabase } from './db/client.js';
 import { checkStaleConversations } from './services/follow-up.js';
 import { checkUpcomingReminders } from './api/calendar.js';
 import { widgetRoutes } from './api/widget.js';
+import { authHookRoutes } from './api/auth-hooks.js';
 
 async function reconnectActiveSessions(): Promise<void> {
   try {
@@ -54,6 +55,9 @@ async function main() {
 
   // Widget (public, no auth)
   app.route('/widget', widgetRoutes);
+
+  // Supabase Auth Hooks (public, verified with SUPABASE_HOOK_SECRET)
+  app.route('/auth/hooks', authHookRoutes);
 
   // All other API routes require Supabase auth
   app.route('/api', apiRoutes);
