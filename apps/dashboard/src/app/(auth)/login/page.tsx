@@ -3,33 +3,37 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
 export default function LoginPage() {
-  return <Suspense><LoginContent /></Suspense>;
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#0C0C0C] flex items-center justify-center">
+        <Loader2 className="w-5 h-5 animate-spin text-[#8A8A8A]" />
+      </div>
+    }>
+      <LoginContent />
+    </Suspense>
+  );
 }
 
 function LoginContent() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { signIn, signInWithGoogle } = useAuth();
-  const router = useRouter();
+  const [error, setError]       = useState('');
+  const [loading, setLoading]   = useState(false);
+  const { signIn } = useAuth();
+  const router      = useRouter();
   const searchParams = useSearchParams();
-  const confirmed = searchParams.get('confirmed') === 'true';
-  const authError = searchParams.get('error');
-  const next = searchParams.get('next') ?? '/inbox';
+  const confirmed   = searchParams.get('confirmed') === 'true';
+  const authError   = searchParams.get('error');
+  const next        = searchParams.get('next') ?? '/inbox';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       await signIn(email, password);
       router.push(next);
@@ -41,95 +45,135 @@ function LoginContent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm">
-        {/* Brand */}
-        <div className="mb-8 flex flex-col items-center">
-          <div className="flex items-center gap-1.5 mb-3">
-            <div className="w-3 h-3 rounded-full bg-terminal-red" />
-            <div className="w-3 h-3 rounded-full bg-terminal-yellow" />
-            <div className="w-3 h-3 rounded-full bg-terminal-green" />
+    <div className="min-h-screen bg-[#0C0C0C] text-[#FAFAFA]">
+      {/* Grid background */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage: 'linear-gradient(#FAFAFA 1px, transparent 1px), linear-gradient(90deg, #FAFAFA 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#0C0C0C] to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0C0C0C] to-transparent" />
+      </div>
+
+      {/* Top bar */}
+      <div className="fixed top-0 left-0 right-0 z-50 px-6 py-4 flex items-center">
+        <Link href="/" className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <div className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
           </div>
-          <h1 className="text-2xl font-mono font-semibold text-foreground">loomi_</h1>
-          <p className="mt-1 text-sm text-muted">
-            Agente AI para WhatsApp que vende 24/7
-          </p>
-        </div>
+          <span className="font-mono font-semibold text-[#FAFAFA] ml-1">loomi_</span>
+        </Link>
+      </div>
 
-        {/* Card */}
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
-          <h2 className="mb-4 text-center text-lg font-semibold text-foreground">
-            Iniciar sesión
-          </h2>
+      {/* Main content */}
+      <div className="relative z-10 min-h-screen flex items-center justify-center px-6 py-24">
+        <div className="w-full max-w-sm">
 
+          {/* Header */}
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-mono font-semibold text-[#FAFAFA]">login_</h1>
+            <p className="mt-1.5 text-sm text-[#8A8A8A]">Accede a tu dashboard</p>
+          </div>
+
+          {/* Tab switcher */}
+          <div className="flex mb-6 bg-[#161616] border border-[#2A2A2A] rounded-xl p-1">
+            <span className="flex-1 py-2 text-sm font-mono text-center rounded-lg bg-[#FAFAFA] text-[#0C0C0C] font-medium">
+              ./login
+            </span>
+            <Link
+              href="/signup"
+              className="flex-1 py-2 text-sm font-mono text-center rounded-lg text-[#8A8A8A] hover:text-[#FAFAFA] transition-colors"
+            >
+              ./signup
+            </Link>
+          </div>
+
+          {/* Banners */}
           {confirmed && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl bg-success-muted border border-success/20 px-3 py-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-              <p className="text-xs font-medium text-success">¡Cuenta confirmada! Ya puedes iniciar sesión</p>
+            <div className="mb-4 flex items-center gap-2 rounded-xl bg-[#27C93F]/10 border border-[#27C93F]/20 px-3 py-2.5">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#27C93F]" />
+              <p className="text-xs text-[#27C93F]">¡Cuenta confirmada! Ya puedes iniciar sesión</p>
             </div>
           )}
-
           {authError === 'confirmation_failed' && (
-            <div className="mb-4 rounded-xl bg-error-muted border border-error/20 px-3 py-2">
-              <p className="text-xs text-error">El enlace de confirmación expiró o ya fue usado.</p>
+            <div className="mb-4 rounded-xl bg-[#FF5F56]/10 border border-[#FF5F56]/20 px-3 py-2.5">
+              <p className="text-xs text-[#FF5F56]">El enlace de confirmación expiró o ya fue usado.</p>
             </div>
           )}
 
+          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="email">Correo electrónico</Label>
-              <Input
-                id="email"
+              <label className="block text-xs font-mono text-[#8A8A8A] mb-2">email</label>
+              <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@empresa.com"
                 required
-                className="mt-1.5"
+                disabled={loading}
+                placeholder="tu@empresa.com"
+                className="w-full px-3.5 py-3 rounded-xl text-sm bg-[#161616] border border-[#2A2A2A] text-[#FAFAFA] placeholder:text-[#4A4A4A] outline-none transition-colors focus:border-[#FAFAFA]/30 focus:ring-2 focus:ring-[#FAFAFA]/5 disabled:opacity-50"
               />
             </div>
 
             <div>
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
+              <label className="block text-xs font-mono text-[#8A8A8A] mb-2">password</label>
+              <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Tu contraseña"
                 required
-                className="mt-1.5"
+                disabled={loading}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-3 rounded-xl text-sm bg-[#161616] border border-[#2A2A2A] text-[#FAFAFA] placeholder:text-[#4A4A4A] outline-none transition-colors focus:border-[#FAFAFA]/30 focus:ring-2 focus:ring-[#FAFAFA]/5 disabled:opacity-50"
               />
             </div>
 
             {error && (
-              <p className="text-sm text-error">{error}</p>
+              <div className="px-3 py-2.5 rounded-xl text-xs bg-[#FF5F56]/10 border border-[#FF5F56]/20 text-[#FF5F56]">
+                {error}
+              </div>
             )}
 
-            <Button type="submit" disabled={loading} className="w-full" size="lg">
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Entrar
-            </Button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl text-sm font-mono font-medium flex items-center justify-center gap-2 bg-[#FAFAFA] text-[#0C0C0C] hover:bg-[#FAFAFA]/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  ./continuar
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
           </form>
 
-          <div className="mt-3 text-center">
-            <Link href="/forgot-password" className="text-xs text-muted hover:text-foreground transition-colors">
+          <div className="mt-4 text-center">
+            <Link href="/forgot-password" className="text-xs text-[#8A8A8A] hover:text-[#FAFAFA] transition-colors font-mono">
               ¿Olvidaste tu contraseña?
             </Link>
           </div>
 
-          <p className="mt-4 text-center text-sm text-muted">
-            ¿No tienes cuenta?{' '}
-            <Link href="/signup" className="font-medium text-foreground hover:underline">
-              Regístrate
-            </Link>
-          </p>
-        </div>
+          {/* Footer */}
+          <div className="mt-12 pt-6 border-t border-[#2A2A2A] text-center">
+            <p className="text-xs text-[#4A4A4A] font-mono">
+              powered by{' '}
+              <a href="https://anthana.agency" target="_blank" rel="noopener noreferrer" className="text-[#8A8A8A] hover:text-[#FAFAFA] transition-colors">
+                anthana
+              </a>
+            </p>
+          </div>
 
-        {/* Footer */}
-        <p className="mt-6 text-center text-xs text-muted font-mono">
-          © {new Date().getFullYear()} loomi by anthana
-        </p>
+        </div>
       </div>
     </div>
   );
