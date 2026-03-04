@@ -125,14 +125,30 @@ teamRoutes.post('/invites/accept', async (c) => {
     .gt('expires_at', new Date().toISOString())
     .single();
 
-  if (!invite) return c.json({ error: 'Invitación no válida o expirada' }, 404);
+  if (!invite) {
+    // Check if already accepted (idempotent — user may have been auto-joined by middleware)
+    const { data: accepted } = await sb().from('team_invites')
+      .select('organization_id, role')
+      .eq('token', token)
+      .eq('status', 'accepted')
+      .single();
+    if (accepted) {
+      return c.json({ ok: true, organization_id: accepted.organization_id, role: accepted.role });
+    }
+    return c.json({ error: 'Invitación no válida o expirada' }, 404);
+  }
 
   // Add user to org — mark onboarding complete so invited users skip the setup wizard
-  await sb().from('profiles').update({
+  const { error: updateError } = await sb().from('profiles').update({
     organization_id: invite.organization_id,
     role: invite.role,
     onboarding_completed: true,
   }).eq('id', userId);
+
+  if (updateError) {
+    logger.error({ error: updateError, userId, orgId: invite.organization_id }, 'Failed to update profile for invite accept');
+    return c.json({ error: 'Error al aceptar invitación' }, 500);
+  }
 
   // Mark invite as accepted
   await sb().from('team_invites').update({ status: 'accepted' }).eq('id', invite.id);

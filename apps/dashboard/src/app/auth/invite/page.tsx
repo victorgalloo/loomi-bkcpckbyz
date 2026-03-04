@@ -57,11 +57,11 @@ function InviteContent() {
             <h2 className="text-lg font-bold text-foreground">Invitación de equipo</h2>
             <p className="mt-2 text-sm text-muted">Inicia sesión o crea una cuenta para unirte al equipo</p>
             <div className="mt-6 space-y-2">
-              <button onClick={() => router.push(`/login?next=/auth/invite?token=${token}`)}
+              <button onClick={() => router.push(`/login?next=${encodeURIComponent(`/auth/invite?token=${token}`)}`)}
                 className="w-full rounded-xl bg-accent-green px-6 py-2.5 text-sm font-semibold text-background hover:bg-surface-2">
                 Iniciar sesión
               </button>
-              <button onClick={() => router.push(`/signup?next=/auth/invite?token=${token}`)}
+              <button onClick={() => router.push(`/signup?next=${encodeURIComponent(`/auth/invite?token=${token}`)}`)}
                 className="w-full rounded-xl border border-border px-6 py-2.5 text-sm font-semibold text-muted hover:bg-surface">
                 Crear cuenta
               </button>
