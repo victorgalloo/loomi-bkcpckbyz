@@ -1,182 +1,209 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
+import { getSupabase } from '../db/client.js';
+
+const sb = () => getSupabase();
 
 export const authHookRoutes = new Hono();
 
-/** Verifica firma Standard Webhooks enviada por Supabase */
-function verifySignature(body: string, webhookId: string, webhookTimestamp: string, webhookSignature: string, secret: string): boolean {
-  try {
-    const secretBytes = Buffer.from(secret, 'base64');
-    const payload = `${webhookId}.${webhookTimestamp}.${body}`;
-    const computed = createHmac('sha256', secretBytes).update(payload).digest('base64');
-    return webhookSignature.split(' ').some(sig => {
-      const b64 = sig.split(',')[1];
-      if (!b64) return false;
-      return timingSafeEqual(Buffer.from(b64, 'base64'), Buffer.from(computed, 'base64'));
-    });
-  } catch {
+/**
+ * Reusable email sender via Resend — same pattern as team invites.
+ */
+async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  if (!config.RESEND_API_KEY) {
+    logger.warn('RESEND_API_KEY not set, skipping email');
     return false;
   }
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${config.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'Loomi <loomi@anthana.agency>',
+      to: [to],
+      subject,
+      html,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    logger.error({ err, to, subject }, 'Resend email failed');
+    return false;
+  }
+
+  return true;
 }
 
 /**
- * POST /auth/hooks/send-email
- * Supabase Auth Hook — intercepta el envío de correos de auth (signup, recovery, etc.)
- * y los manda via Resend con template propio.
- *
- * Configurar en: Supabase Dashboard → Auth → Hooks → send_email
- * URL: https://<server>/auth/hooks/send-email
- * Secret (Supabase): v1,whsec_<SUPABASE_HOOK_SECRET en base64>
- * Env var Railway: SUPABASE_HOOK_SECRET=<el valor base64>
+ * POST /auth/signup
+ * Public endpoint — creates user via Supabase admin API,
+ * generates confirmation link, sends email via Resend.
  */
-authHookRoutes.post('/send-email', async (c) => {
-  const webhookId = c.req.header('webhook-id') ?? '';
-  const webhookTimestamp = c.req.header('webhook-timestamp') ?? '';
-  const webhookSignature = c.req.header('webhook-signature') ?? '';
-  const rawBody = await c.req.text();
+authHookRoutes.post('/signup', async (c) => {
+  const { email, password, fullName, next } = await c.req.json();
 
-  if (!config.SUPABASE_HOOK_SECRET || !verifySignature(rawBody, webhookId, webhookTimestamp, webhookSignature, config.SUPABASE_HOOK_SECRET)) {
-    logger.warn('Auth hook: unauthorized request');
-    return c.json({ error: 'No autorizado' }, 401);
+  if (!email || !password) {
+    return c.json({ error: 'Email y contraseña requeridos' }, 400);
+  }
+  if (password.length < 6) {
+    return c.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400);
   }
 
-  if (!config.RESEND_API_KEY) {
-    logger.warn('Auth hook: RESEND_API_KEY not set, skipping');
-    return c.json({ error: 'Email service not configured' }, 500);
+  // Create user via admin API (no email sent by Supabase)
+  const { data: createData, error: createError } = await sb().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: false,
+    user_metadata: { full_name: fullName || email.split('@')[0] },
+  });
+
+  if (createError) {
+    // User may already exist
+    if (createError.message?.includes('already been registered') || createError.message?.includes('already exists')) {
+      return c.json({ error: 'Este correo ya tiene una cuenta. Intenta iniciar sesión.' }, 409);
+    }
+    logger.error({ error: createError, email }, 'Failed to create user');
+    return c.json({ error: createError.message || 'Error al crear cuenta' }, 500);
   }
 
-  const body = JSON.parse(rawBody);
-  const { user, email_data } = body as {
-    user: { email: string; user_metadata?: { full_name?: string } };
-    email_data: {
-      token_hash: string;
-      redirect_to: string;
-      email_action_type: 'signup' | 'recovery' | 'magic_link' | 'email_change_current' | 'email_change_new';
-    };
-  };
+  // Generate confirmation link via admin API
+  const dashboardUrl = config.DASHBOARD_URL;
+  const redirectTo = next
+    ? `${dashboardUrl}/auth/confirm?next=${encodeURIComponent(next)}`
+    : `${dashboardUrl}/auth/confirm`;
 
-  const { email_action_type, token_hash, redirect_to } = email_data;
-  const toEmail = user.email;
-  const fullName = user.user_metadata?.full_name || toEmail.split('@')[0];
+  const { data: linkData, error: linkError } = await sb().auth.admin.generateLink({
+    type: 'signup',
+    email,
+    password,
+    options: { redirectTo },
+  });
+
+  if (linkError || !linkData?.properties?.hashed_token) {
+    logger.error({ error: linkError, email }, 'Failed to generate confirmation link');
+    // User was created but we can't send confirmation — they can use "resend confirmation"
+    return c.json({ error: 'Cuenta creada pero no pudimos enviar el correo. Intenta reenviar la confirmación.' }, 500);
+  }
+
+  const tokenHash = linkData.properties.hashed_token;
+  const confirmUrl = `${dashboardUrl}/auth/confirm?token_hash=${tokenHash}&type=signup${next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const displayName = fullName || email.split('@')[0];
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px 20px;background:#0C0C0C;color:#FAFAFA">
+      <div style="text-align:center;margin-bottom:24px">
+        <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
+          <div style="width:10px;height:10px;border-radius:50%;background:#FF5F56;display:inline-block"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#27C93F;display:inline-block"></div>
+        </div>
+        <div style="font-family:monospace;font-size:20px;font-weight:600;color:#FAFAFA">loomi_</div>
+      </div>
+
+      <div style="background:#161616;border:1px solid #2A2A2A;border-radius:12px;padding:32px">
+        <h2 style="margin:0 0 8px;font-size:18px;color:#FAFAFA">Hola, ${displayName}</h2>
+        <p style="margin:0 0 24px;color:#8A8A8A;font-size:14px;line-height:1.6">
+          Gracias por registrarte en Loomi. Confirma tu correo para activar tu cuenta.
+        </p>
+
+        <div style="text-align:center;margin-bottom:24px">
+          <a href="${confirmUrl}"
+             style="display:inline-block;background:#34d399;color:#0C0C0C;text-decoration:none;padding:12px 32px;border-radius:8px;font-weight:600;font-size:14px">
+            Confirmar cuenta
+          </a>
+        </div>
+
+        <p style="margin:0;color:#8A8A8A;font-size:12px;text-align:center">
+          Si no creaste esta cuenta, puedes ignorar este correo.<br/>
+          El enlace expira en 24 horas.
+        </p>
+      </div>
+
+      <p style="text-align:center;color:#8A8A8A;font-size:11px;margin-top:24px">
+        &copy; ${new Date().getFullYear()} loomi by anthana
+      </p>
+    </div>
+  `;
+
+  const sent = await sendEmail(email, 'Confirma tu cuenta en Loomi', html);
+  if (!sent) {
+    return c.json({ error: 'Cuenta creada pero no pudimos enviar el correo de confirmación.' }, 500);
+  }
+
+  logger.info({ email, userId: createData.user?.id }, 'User created + confirmation email sent via Resend');
+  return c.json({ ok: true });
+});
+
+/**
+ * POST /auth/reset-password
+ * Public endpoint — generates password reset link and sends via Resend.
+ */
+authHookRoutes.post('/reset-password', async (c) => {
+  const { email } = await c.req.json();
+
+  if (!email) return c.json({ error: 'Email requerido' }, 400);
+
   const dashboardUrl = config.DASHBOARD_URL;
 
-  let subject: string;
-  let html: string;
+  const { data: linkData, error: linkError } = await sb().auth.admin.generateLink({
+    type: 'recovery',
+    email,
+    options: { redirectTo: `${dashboardUrl}/auth/confirm` },
+  });
 
-  if (email_action_type === 'signup') {
-    // Extraer el param `next` del redirect_to (ej: /auth/invite?token=xyz para invites)
-    let next: string | null = null;
-    try { next = new URL(redirect_to).searchParams.get('next'); } catch { /* ignore */ }
-    const confirmUrl = `${dashboardUrl}/auth/confirm?token_hash=${token_hash}&type=signup${next ? `&next=${encodeURIComponent(next)}` : ''}`;
-
-    subject = 'Confirma tu cuenta en Loomi';
-    html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px 20px;background:#0C0C0C;color:#FAFAFA">
-        <div style="text-align:center;margin-bottom:24px">
-          <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
-            <div style="width:10px;height:10px;border-radius:50%;background:#FF5F56;display:inline-block"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#27C93F;display:inline-block"></div>
-          </div>
-          <div style="font-family:monospace;font-size:20px;font-weight:600;color:#FAFAFA">loomi_</div>
-        </div>
-
-        <div style="background:#161616;border:1px solid #2A2A2A;border-radius:12px;padding:32px">
-          <h2 style="margin:0 0 8px;font-size:18px;color:#FAFAFA">Hola, ${fullName}</h2>
-          <p style="margin:0 0 24px;color:#8A8A8A;font-size:14px;line-height:1.6">
-            Gracias por registrarte en Loomi. Confirma tu correo para activar tu cuenta.
-          </p>
-
-          <div style="text-align:center;margin-bottom:24px">
-            <a href="${confirmUrl}"
-               style="display:inline-block;background:#34d399;color:#0C0C0C;text-decoration:none;padding:12px 32px;border-radius:8px;font-weight:600;font-size:14px">
-              Confirmar cuenta
-            </a>
-          </div>
-
-          <p style="margin:0;color:#8A8A8A;font-size:12px;text-align:center">
-            Si no creaste esta cuenta, puedes ignorar este correo.<br/>
-            El enlace expira en 24 horas.
-          </p>
-        </div>
-
-        <p style="text-align:center;color:#8A8A8A;font-size:11px;margin-top:24px">
-          © ${new Date().getFullYear()} loomi by anthana · made with ♥ in méxico
-        </p>
-      </div>
-    `;
-  } else if (email_action_type === 'recovery') {
-    const resetUrl = `${dashboardUrl}/auth/confirm?token_hash=${token_hash}&type=recovery`;
-
-    subject = 'Restablece tu contraseña en Loomi';
-    html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px 20px;background:#0C0C0C;color:#FAFAFA">
-        <div style="text-align:center;margin-bottom:24px">
-          <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
-            <div style="width:10px;height:10px;border-radius:50%;background:#FF5F56;display:inline-block"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#27C93F;display:inline-block"></div>
-          </div>
-          <div style="font-family:monospace;font-size:20px;font-weight:600;color:#FAFAFA">loomi_</div>
-        </div>
-
-        <div style="background:#161616;border:1px solid #2A2A2A;border-radius:12px;padding:32px">
-          <h2 style="margin:0 0 8px;font-size:18px;color:#FAFAFA">Restablecer contraseña</h2>
-          <p style="margin:0 0 24px;color:#8A8A8A;font-size:14px;line-height:1.6">
-            Recibimos una solicitud para restablecer la contraseña de <strong style="color:#FAFAFA">${toEmail}</strong>.
-          </p>
-
-          <div style="text-align:center;margin-bottom:24px">
-            <a href="${resetUrl}"
-               style="display:inline-block;background:#34d399;color:#0C0C0C;text-decoration:none;padding:12px 32px;border-radius:8px;font-weight:600;font-size:14px">
-              Restablecer contraseña
-            </a>
-          </div>
-
-          <p style="margin:0;color:#8A8A8A;font-size:12px;text-align:center">
-            Si no solicitaste esto, puedes ignorar este correo.<br/>
-            El enlace expira en 1 hora.
-          </p>
-        </div>
-
-        <p style="text-align:center;color:#8A8A8A;font-size:11px;margin-top:24px">
-          © ${new Date().getFullYear()} loomi by anthana · made with ♥ in méxico
-        </p>
-      </div>
-    `;
-  } else {
-    // Tipo no manejado — dejar que Supabase lo maneje (no retornar error)
-    logger.info({ email_action_type }, 'Auth hook: unhandled email type, skipping');
-    return c.json({ success: true });
+  if (linkError || !linkData?.properties?.hashed_token) {
+    // Don't reveal if user exists or not
+    logger.warn({ error: linkError, email }, 'Failed to generate recovery link');
+    return c.json({ ok: true });
   }
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${config.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: 'Loomi <loomi@anthana.agency>',
-        to: [toEmail],
-        subject,
-        html,
-      }),
-    });
+  const tokenHash = linkData.properties.hashed_token;
+  const resetUrl = `${dashboardUrl}/auth/confirm?token_hash=${tokenHash}&type=recovery`;
 
-    if (!res.ok) {
-      const err = await res.text();
-      logger.error({ err, toEmail, email_action_type }, 'Auth hook: Resend error');
-      return c.json({ error: 'Error sending email' }, 500);
-    }
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px 20px;background:#0C0C0C;color:#FAFAFA">
+      <div style="text-align:center;margin-bottom:24px">
+        <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
+          <div style="width:10px;height:10px;border-radius:50%;background:#FF5F56;display:inline-block"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#27C93F;display:inline-block"></div>
+        </div>
+        <div style="font-family:monospace;font-size:20px;font-weight:600;color:#FAFAFA">loomi_</div>
+      </div>
 
-    logger.info({ toEmail, email_action_type }, 'Auth hook: email sent via Resend');
-    return c.json({ success: true });
-  } catch (err) {
-    logger.error({ err, toEmail }, 'Auth hook: fetch error');
-    return c.json({ error: 'Error sending email' }, 500);
-  }
+      <div style="background:#161616;border:1px solid #2A2A2A;border-radius:12px;padding:32px">
+        <h2 style="margin:0 0 8px;font-size:18px;color:#FAFAFA">Restablecer contrase&ntilde;a</h2>
+        <p style="margin:0 0 24px;color:#8A8A8A;font-size:14px;line-height:1.6">
+          Recibimos una solicitud para restablecer la contrase&ntilde;a de <strong style="color:#FAFAFA">${email}</strong>.
+        </p>
+
+        <div style="text-align:center;margin-bottom:24px">
+          <a href="${resetUrl}"
+             style="display:inline-block;background:#34d399;color:#0C0C0C;text-decoration:none;padding:12px 32px;border-radius:8px;font-weight:600;font-size:14px">
+            Restablecer contrase&ntilde;a
+          </a>
+        </div>
+
+        <p style="margin:0;color:#8A8A8A;font-size:12px;text-align:center">
+          Si no solicitaste esto, puedes ignorar este correo.<br/>
+          El enlace expira en 1 hora.
+        </p>
+      </div>
+
+      <p style="text-align:center;color:#8A8A8A;font-size:11px;margin-top:24px">
+        &copy; ${new Date().getFullYear()} loomi by anthana
+      </p>
+    </div>
+  `;
+
+  await sendEmail(email, 'Restablece tu contraseña en Loomi', html);
+  logger.info({ email }, 'Password reset email sent via Resend');
+
+  // Always return ok (don't reveal if user exists)
+  return c.json({ ok: true });
 });

@@ -56,8 +56,8 @@ async function main() {
   // Widget (public, no auth)
   app.route('/widget', widgetRoutes);
 
-  // Supabase Auth Hooks (public, verified with SUPABASE_HOOK_SECRET)
-  app.route('/auth/hooks', authHookRoutes);
+  // Auth endpoints (public — signup, reset password, email via Resend)
+  app.route('/auth', authHookRoutes);
 
   // All other API routes require Supabase auth
   app.route('/api', apiRoutes);
