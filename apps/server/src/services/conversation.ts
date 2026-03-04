@@ -39,6 +39,7 @@ export async function processIncomingMessage(
     // Check if there are actually open handoffs — if not, auto-recover
     const stillInHandoff = await hasActiveHandoffs(conv.id);
     if (stillInHandoff) {
+      logger.info({ conversationId: conv.id, phoneNumber }, 'Message saved during handoff — bot paused, awaiting human reply');
       await addMessage(conv.id, 'user', messageText, waMessageId);
       return { reply: '', conversationId: conv.id };
     }

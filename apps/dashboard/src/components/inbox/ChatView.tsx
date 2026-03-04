@@ -51,11 +51,12 @@ export function ChatView({ conversationId, onToggleSidebar, onBack }: ChatViewPr
 
   const handleManualSend = useCallback(async (text: string) => {
     if (!conversationId) return;
-    if (conversation?.status === 'active') {
+    if (conversation?.status !== 'handoff') {
       await api.patch(`/api/conversations/${conversationId}`, { status: 'handoff' });
+      refetch();
     }
     await sendMessage(text);
-  }, [conversationId, conversation?.status, sendMessage]);
+  }, [conversationId, conversation?.status, sendMessage, refetch]);
 
   if (!conversationId) {
     return (

@@ -59,11 +59,33 @@ conversationRoutes.get('/:id', async (c) => {
 });
 
 conversationRoutes.patch('/:id', requireRole('admin', 'agent'), async (c) => {
-  const { orgId } = getAuth(c);
+  const { orgId, userId } = getAuth(c);
   const body = await c.req.json();
   const convId = c.req.param('id');
 
   await updateConversation(convId, body);
+
+  // If manually setting to handoff, create a handoff record so the bot stays paused
+  if (body.status === 'handoff') {
+    const { data: existing } = await getSupabase()
+      .from('handoffs')
+      .select('id')
+      .eq('conversation_id', convId)
+      .eq('organization_id', orgId)
+      .in('status', ['pending', 'accepted'])
+      .limit(1);
+
+    if (!existing?.length) {
+      await getSupabase().from('handoffs').insert({
+        organization_id: orgId,
+        conversation_id: convId,
+        reason: 'Toma de control manual',
+        status: 'accepted',
+        assigned_to: userId,
+      });
+      logger.info({ convId, orgId, userId }, 'Manual handoff record created');
+    }
+  }
 
   // If returning to active from handoff, resolve any open handoffs
   if (body.status === 'active') {
