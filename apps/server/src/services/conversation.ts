@@ -1,9 +1,10 @@
-import { getOrCreateConversation, addMessage, messageExists, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation } from '../db/queries.js';
+import { getOrCreateConversation, addMessage, messageExists, getOrCreateLead, updateLead, updateLeadScore, createHandoff, updateConversation, getAgentConfig } from '../db/queries.js';
 import { generateResponse } from '../ai/engine.js';
 import { getSupabase } from '../db/client.js';
 import type { AgentConfig } from '@loomi/shared';
 import { logger } from '../logger.js';
 import { sendHandoffNotification } from './notifications.js';
+import { sendAppointmentEmail } from '../api/calendar.js';
 
 /**
  * Check if a conversation has any open (pending/accepted) handoffs.
@@ -119,7 +120,7 @@ export async function processIncomingMessage(
   if (rawResponse.schedule_appointment?.datetime) {
     try {
       const appt = rawResponse.schedule_appointment;
-      await getSupabase().from('appointments').insert({
+      const appointmentData = {
         organization_id: orgId,
         conversation_id: conv.id,
         customer_name: appt.customer_name || info.name || conv.contact_name || null,
@@ -128,9 +129,14 @@ export async function processIncomingMessage(
         scheduled_at: appt.datetime,
         duration_min: 30,
         status: 'confirmed',
-        notes: `Agendado automáticamente por IA. ${aiResponse.conversation_summary || ''}`,
-      });
+        notes: `Agendado automaticamente por IA. ${aiResponse.conversation_summary || ''}`,
+      };
+      await getSupabase().from('appointments').insert(appointmentData);
       logger.info({ orgId, phone: phoneNumber, datetime: appt.datetime }, 'AI auto-booked appointment');
+
+      // Send confirmation email
+      const agentCfg = await getAgentConfig(orgId);
+      sendAppointmentEmail(appointmentData, agentCfg?.business_name || 'Tu negocio').catch(() => {});
     } catch (err) {
       logger.warn({ err }, 'Failed to auto-book appointment');
     }

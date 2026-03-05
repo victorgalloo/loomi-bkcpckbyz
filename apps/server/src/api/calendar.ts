@@ -1,11 +1,88 @@
 import { Hono } from 'hono';
 import { getAuth, requireRole } from './middleware.js';
 import { getSupabase } from '../db/client.js';
+import { config } from '../config.js';
 import { logger } from '../logger.js';
+import { getAgentConfig } from '../db/queries.js';
 
 const sb = () => getSupabase();
 
 export const calendarRoutes = new Hono();
+
+// ── Confirmation Email ────────────────────────────────────────────────
+
+export async function sendAppointmentEmail(appointment: {
+  customer_name: string | null;
+  customer_phone: string;
+  customer_email: string | null;
+  scheduled_at: string;
+  duration_min: number;
+  notes: string | null;
+}, businessName: string) {
+  if (!config.RESEND_API_KEY || !appointment.customer_email) return;
+
+  const date = new Date(appointment.scheduled_at);
+  const timeStr = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
+  const dateStr = date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' });
+  const displayName = appointment.customer_name || 'Cliente';
+
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${config.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `${businessName} <loomi@anthana.agency>`,
+        to: [appointment.customer_email],
+        subject: `Cita confirmada - ${dateStr}`,
+        html: `
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px 20px;background:#0C0C0C;color:#FAFAFA">
+            <div style="text-align:center;margin-bottom:24px">
+              <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
+                <div style="width:10px;height:10px;border-radius:50%;background:#FF5F56;display:inline-block"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#27C93F;display:inline-block"></div>
+              </div>
+              <div style="font-family:monospace;font-size:20px;font-weight:600;color:#FAFAFA">${businessName}</div>
+            </div>
+            <div style="background:#161616;border:1px solid #2A2A2A;border-radius:12px;padding:32px">
+              <h2 style="margin:0 0 8px;font-size:18px;color:#FAFAFA">Cita confirmada</h2>
+              <p style="margin:0 0 20px;color:#8A8A8A;font-size:14px;line-height:1.6">
+                Hola ${displayName}, tu cita ha sido agendada exitosamente.
+              </p>
+              <div style="background:#0C0C0C;border:1px solid #2A2A2A;border-radius:8px;padding:16px;margin-bottom:20px">
+                <div style="margin-bottom:12px">
+                  <span style="color:#8A8A8A;font-size:12px;text-transform:uppercase;letter-spacing:1px">Fecha</span>
+                  <div style="color:#FAFAFA;font-size:15px;font-weight:600;margin-top:2px">${dateStr}</div>
+                </div>
+                <div style="margin-bottom:12px">
+                  <span style="color:#8A8A8A;font-size:12px;text-transform:uppercase;letter-spacing:1px">Hora</span>
+                  <div style="color:#FAFAFA;font-size:15px;font-weight:600;margin-top:2px">${timeStr}</div>
+                </div>
+                <div>
+                  <span style="color:#8A8A8A;font-size:12px;text-transform:uppercase;letter-spacing:1px">Duracion</span>
+                  <div style="color:#FAFAFA;font-size:15px;font-weight:600;margin-top:2px">${appointment.duration_min} minutos</div>
+                </div>
+              </div>
+              ${appointment.notes ? `<p style="margin:0 0 16px;color:#8A8A8A;font-size:13px"><strong style="color:#FAFAFA">Notas:</strong> ${appointment.notes}</p>` : ''}
+              <p style="margin:0;color:#8A8A8A;font-size:12px;text-align:center">
+                Si necesitas reagendar o cancelar, responde por WhatsApp.
+              </p>
+            </div>
+            <p style="text-align:center;color:#8A8A8A;font-size:11px;margin-top:24px">
+              Enviado por ${businessName} via Loomi
+            </p>
+          </div>
+        `,
+      }),
+    });
+    logger.info({ email: appointment.customer_email, scheduled_at: appointment.scheduled_at }, 'Appointment confirmation email sent');
+  } catch (err) {
+    logger.warn({ err, email: appointment.customer_email }, 'Failed to send appointment confirmation email');
+  }
+}
 
 // ── Availability Rules ─────────────────────────────────────────────────
 
@@ -71,7 +148,7 @@ calendarRoutes.post('/appointments', requireRole('admin', 'agent'), async (c) =>
   const body = await c.req.json();
 
   if (!body.customer_phone || !body.scheduled_at) {
-    return c.json({ error: 'Teléfono y fecha requeridos' }, 400);
+    return c.json({ error: 'Telefono y fecha requeridos' }, 400);
   }
 
   // Check slot is available
@@ -90,7 +167,7 @@ calendarRoutes.post('/appointments', requireRole('admin', 'agent'), async (c) =>
     return c.json({ error: 'Ya hay una cita en ese horario' }, 409);
   }
 
-  const { data, error } = await sb().from('appointments').insert({
+  const appointmentData = {
     organization_id: orgId,
     conversation_id: body.conversation_id || null,
     customer_name: body.customer_name || null,
@@ -100,9 +177,18 @@ calendarRoutes.post('/appointments', requireRole('admin', 'agent'), async (c) =>
     duration_min: duration,
     status: 'confirmed',
     notes: body.notes || null,
-  }).select().single();
+  };
+
+  const { data, error } = await sb().from('appointments')
+    .insert(appointmentData).select().single();
 
   if (error) return c.json({ error: error.message }, 500);
+
+  // Send confirmation email
+  const agentConfig = await getAgentConfig(orgId);
+  const businessName = agentConfig?.business_name || 'Tu negocio';
+  sendAppointmentEmail(appointmentData, businessName).catch(() => {});
+
   logger.info({ orgId, appointmentId: data.id, scheduled_at: body.scheduled_at }, 'Appointment created');
   return c.json(data, 201);
 });
@@ -226,7 +312,7 @@ export async function checkUpcomingReminders() {
       await sessionManager.sendMessage(
         appt.organization_id,
         appt.customer_phone,
-        `📅 *Recordatorio de tu cita*\n\n¡Hola${appt.customer_name ? ` ${appt.customer_name}` : ''}! Te recordamos tu cita programada para *${dateStr}* a las *${timeStr}*.\n\nSi necesitas reagendar, responde a este mensaje. ¡Te esperamos! 🙌`
+        `*Recordatorio de tu cita*\n\nHola${appt.customer_name ? ` ${appt.customer_name}` : ''}! Te recordamos tu cita programada para *${dateStr}* a las *${timeStr}*.\n\nSi necesitas reagendar, responde a este mensaje.`
       );
 
       await sb().from('appointments')
