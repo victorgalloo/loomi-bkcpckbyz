@@ -134,7 +134,7 @@ teamRoutes.delete('/invites/:id', requireRole('admin'), async (c) => {
 
 // Accept invite (called during signup/login with invite token)
 teamRoutes.post('/invites/accept', async (c) => {
-  const { userId } = getAuth(c);
+  const { userId, email } = getAuth(c);
   const { token } = await c.req.json();
 
   if (!token) return c.json({ error: 'Token requerido' }, 400);
@@ -149,14 +149,24 @@ teamRoutes.post('/invites/accept', async (c) => {
   if (!invite) {
     // Check if already accepted (idempotent — user may have been auto-joined by middleware)
     const { data: accepted } = await sb().from('team_invites')
-      .select('organization_id, role')
+      .select('organization_id, role, email')
       .eq('token', token)
       .eq('status', 'accepted')
       .single();
     if (accepted) {
+      // Verify the accepted invite belongs to this user
+      if (accepted.email.toLowerCase() !== email.toLowerCase()) {
+        return c.json({ error: 'Esta invitación fue enviada a otro correo' }, 403);
+      }
       return c.json({ ok: true, organization_id: accepted.organization_id, role: accepted.role });
     }
     return c.json({ error: 'Invitación no válida o expirada' }, 404);
+  }
+
+  // Verify the logged-in user's email matches the invite email
+  if (invite.email.toLowerCase() !== email.toLowerCase()) {
+    logger.warn({ userId, email, inviteEmail: invite.email }, 'User tried to accept invite meant for different email');
+    return c.json({ error: 'Esta invitación fue enviada a otro correo. Inicia sesión con el correo correcto.' }, 403);
   }
 
   // Add user to org — mark onboarding complete so invited users skip the setup wizard
@@ -174,7 +184,7 @@ teamRoutes.post('/invites/accept', async (c) => {
   // Mark invite as accepted
   await sb().from('team_invites').update({ status: 'accepted' }).eq('id', invite.id);
 
-  logger.info({ userId, orgId: invite.organization_id, role: invite.role }, 'Team invite accepted');
+  logger.info({ userId, email, orgId: invite.organization_id, role: invite.role }, 'Team invite accepted');
   return c.json({ ok: true, organization_id: invite.organization_id, role: invite.role });
 });
 

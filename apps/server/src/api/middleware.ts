@@ -111,7 +111,7 @@ export async function authMiddleware(c: Context, next: Next) {
   const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuario';
 
   if (profile?.organization_id) {
-    userRole = (profile.role as UserRole) || 'admin';
+    userRole = (profile.role as UserRole) || 'viewer';
     // Profile exists. If onboarding isn't complete, check for pending invites
     // (DB trigger may have created a new org before the invite could be accepted)
     if (!profile.onboarding_completed) {
@@ -137,7 +137,7 @@ export async function authMiddleware(c: Context, next: Next) {
       .single();
 
     if (retryProfile?.organization_id) {
-      userRole = (retryProfile.role as UserRole) || 'admin';
+      userRole = (retryProfile.role as UserRole) || 'viewer';
       // Profile was created by trigger. Still check for pending invites.
       if (!retryProfile.onboarding_completed) {
         const invite = await checkAndAcceptPendingInvite(user.id, user.email, userName, true);

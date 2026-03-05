@@ -15,9 +15,9 @@ interface UserRoleContextValue {
 }
 
 const UserRoleContext = createContext<UserRoleContextValue>({
-  role: 'admin',
-  isAdmin: true,
-  canWrite: true,
+  role: 'viewer',
+  isAdmin: false,
+  canWrite: false,
 });
 
 export function useUserRole() {
@@ -41,7 +41,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [trialExpired, setTrialExpired] = useState(false);
-  const [userRole, setUserRole] = useState<UserRole>('admin');
+  const [userRole, setUserRole] = useState<UserRole>('viewer');
   const router = useRouter();
   const pathname = usePathname();
 
