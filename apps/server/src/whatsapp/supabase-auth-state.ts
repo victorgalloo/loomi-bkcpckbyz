@@ -62,9 +62,12 @@ export async function useSupabaseAuthState(orgId: string): Promise<{
             const key = `${type}-${id}`;
             const value = keys[key];
             if (value) {
-              data[id] = (type === 'app-state-sync-key')
-                ? proto.Message.AppStateSyncKeyData.fromObject(value)
-                : value;
+              if (type === 'app-state-sync-key') {
+                data[id] = proto.Message.AppStateSyncKeyData.fromObject(value);
+              } else {
+                // Restore Buffers that were serialized to JSON (e.g. tctoken)
+                data[id] = JSON.parse(JSON.stringify(value), BufferJSON.reviver);
+              }
             }
           }
           return data;
@@ -74,7 +77,8 @@ export async function useSupabaseAuthState(orgId: string): Promise<{
             for (const [id, value] of Object.entries(entries || {})) {
               const key = `${type}-${id}`;
               if (value) {
-                keys[key] = value;
+                // Serialize Buffers so they survive JSON storage in Supabase
+                keys[key] = JSON.parse(JSON.stringify(value, BufferJSON.replacer));
               } else {
                 delete keys[key];
               }
