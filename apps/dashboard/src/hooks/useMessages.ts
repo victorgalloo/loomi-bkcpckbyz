@@ -52,14 +52,14 @@ export function useMessages(conversationId: string | null) {
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessages = useCallback(async (silent = false) => {
     if (!conversationId) {
       setMessages([]);
       setConversation(null);
       return;
     }
 
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const res = await api.get<ConversationDetail>(`/api/conversations/${conversationId}`);
       setConversation(res);
@@ -67,7 +67,7 @@ export function useMessages(conversationId: string | null) {
     } catch {
       // Silently fail
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [conversationId]);
 
@@ -75,12 +75,12 @@ export function useMessages(conversationId: string | null) {
     fetchMessages();
   }, [fetchMessages]);
 
-  // Realtime subscription for instant updates
+  // Realtime: subscribe to new messages AND conversation updates (last_message_at)
   useEffect(() => {
     if (!conversationId) return;
 
     const channel = supabase
-      .channel(`messages-${conversationId}`)
+      .channel(`chat-${conversationId}`)
       .on(
         'postgres_changes',
         {
@@ -97,14 +97,27 @@ export function useMessages(conversationId: string | null) {
           });
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'conversations',
+          filter: `id=eq.${conversationId}`,
+        },
+        () => {
+          // Conversation updated (new message changed last_message_at) → silent refetch
+          fetchMessages(true);
+        }
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [conversationId]);
+  }, [conversationId, fetchMessages]);
 
-  // Polling fallback: check for new messages every 4s in case Realtime misses events
+  // Polling fallback: check for new messages every 3s in case Realtime misses events
   useEffect(() => {
     if (!conversationId) return;
 
@@ -113,23 +126,24 @@ export function useMessages(conversationId: string | null) {
         const res = await api.get<ConversationDetail>(`/api/conversations/${conversationId}`);
         setMessages((prev) => {
           // Don't clobber optimistic messages that haven't been saved yet
-          const hasOptimistic = prev.some((m) => m.id.startsWith('optimistic-'));
-          if (hasOptimistic) return prev;
+          if (prev.some((m) => m.id.startsWith('optimistic-'))) return prev;
           // Only update if there are actual changes
-          if (res.messages.length !== prev.length) return res.messages;
           const lastNew = res.messages[res.messages.length - 1];
           const lastOld = prev[prev.length - 1];
+          if (res.messages.length !== prev.length) return res.messages;
           if (lastNew && lastOld && lastNew.id !== lastOld.id) return res.messages;
           return prev;
         });
-        setConversation(res);
+        if (res.status !== conversation?.status) {
+          setConversation(res);
+        }
       } catch {
-        // Silently fail — realtime or next poll will catch up
+        // Silently fail — next poll will catch up
       }
-    }, 4000);
+    }, 3000);
 
     return () => clearInterval(interval);
-  }, [conversationId]);
+  }, [conversationId, conversation?.status]);
 
   const sendMessage = useCallback(
     async (content: string) => {
