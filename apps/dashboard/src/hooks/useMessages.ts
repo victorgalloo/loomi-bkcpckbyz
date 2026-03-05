@@ -75,6 +75,7 @@ export function useMessages(conversationId: string | null) {
     fetchMessages();
   }, [fetchMessages]);
 
+  // Realtime subscription for instant updates
   useEffect(() => {
     if (!conversationId) return;
 
@@ -101,6 +102,33 @@ export function useMessages(conversationId: string | null) {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [conversationId]);
+
+  // Polling fallback: check for new messages every 4s in case Realtime misses events
+  useEffect(() => {
+    if (!conversationId) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.get<ConversationDetail>(`/api/conversations/${conversationId}`);
+        setMessages((prev) => {
+          // Don't clobber optimistic messages that haven't been saved yet
+          const hasOptimistic = prev.some((m) => m.id.startsWith('optimistic-'));
+          if (hasOptimistic) return prev;
+          // Only update if there are actual changes
+          if (res.messages.length !== prev.length) return res.messages;
+          const lastNew = res.messages[res.messages.length - 1];
+          const lastOld = prev[prev.length - 1];
+          if (lastNew && lastOld && lastNew.id !== lastOld.id) return res.messages;
+          return prev;
+        });
+        setConversation(res);
+      } catch {
+        // Silently fail — realtime or next poll will catch up
+      }
+    }, 4000);
+
+    return () => clearInterval(interval);
   }, [conversationId]);
 
   const sendMessage = useCallback(
