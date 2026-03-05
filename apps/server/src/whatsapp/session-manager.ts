@@ -256,9 +256,23 @@ export const sessionManager = {
   },
 
   async sendMessage(orgId: string, phoneNumber: string, text: string, jid?: string): Promise<void> {
-    const socket = activeSockets.get(orgId);
-    if (!socket) throw new Error('No active WhatsApp connection');
-    // Use the original JID if available (required for LID users); otherwise reconstruct from phone number
+    let socket = activeSockets.get(orgId);
+
+    // Auto-reconnect if socket is missing but DB says connected (e.g. after server restart)
+    if (!socket) {
+      const session = await db.getWhatsAppSession(orgId);
+      if (session?.status === 'connected' || session?.status === 'connecting') {
+        logger.info({ orgId }, 'Socket missing but session active in DB — auto-reconnecting');
+        await sessionManager.connect(orgId);
+        for (let i = 0; i < 30; i++) {
+          socket = activeSockets.get(orgId);
+          if (socket) break;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
+      if (!socket) throw new Error('No active WhatsApp connection');
+    }
+
     const targetJid = jid || (phoneNumber.replace('+', '') + '@s.whatsapp.net');
     logger.debug({ orgId, phoneNumber, jid, targetJid }, 'Sending WhatsApp message');
     await socket.sendMessage(targetJid, { text });
