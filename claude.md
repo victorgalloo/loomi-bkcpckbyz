@@ -1,6 +1,6 @@
 # Loomi
 
-AI-powered WhatsApp sales assistant for LATAM SMBs. Connects to WhatsApp via Baileys, qualifies leads with Claude, and provides a full CRM dashboard.
+AI-powered WhatsApp sales assistant for LATAM SMBs. Connects to WhatsApp via Baileys, qualifies leads with AI (Azure AI / Grok), and provides a full CRM dashboard.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ supabase/         → Database migrations
 | Package | Purpose |
 |---------|---------|
 | `hono` + `@hono/node-server` | HTTP framework |
-| `@anthropic-ai/sdk` | Claude AI (supports direct, Databricks proxy, Azure AI Foundry) |
+| `openai` | AI model inference via Azure AI (OpenAI-compatible SDK) |
 | `baileys` v7 | WhatsApp Web multi-device connection |
 | `@supabase/supabase-js` | Database + auth (service_role key) |
 | `zod` | Input validation and env config parsing |
@@ -50,9 +50,10 @@ src/
 ├── config.ts             # Zod-validated env config
 ├── logger.ts             # Pino logger
 ├── ai/
-│   ├── engine.ts         # generateResponse() — main Claude call with conversation history
+│   ├── client.ts         # Centralized AI client (OpenAI SDK → Azure AI endpoint)
+│   ├── engine.ts         # generateResponse() — main AI call with conversation history
 │   ├── prompt-builder.ts # buildSystemPrompt() — sales methodology, personality, calendar context
-│   ├── lead-extractor.ts # parseAIResponse() — JSON parsing from Claude output
+│   ├── lead-extractor.ts # parseAIResponse() — JSON parsing from AI output
 │   ├── demo-engine.ts    # In-memory demo chat (no DB, 30min TTL)
 │   └── demo-config.ts    # Hardcoded AgentConfig for Loomi's own demo
 ├── api/
@@ -79,8 +80,8 @@ src/
 │   ├── handoff.ts         # triggerHandoff(), acceptHandoff(), resolveHandoff()
 │   ├── lead.ts            # mergeLeadInfo(), adjustLeadScore()
 │   ├── notifications.ts   # Handoff alerts via WhatsApp + Resend email (HTML template)
-│   ├── document-parser.ts # PDF/DOCX/TXT → Claude extraction for knowledge base
-│   └── website-parser.ts  # URL scraping → Claude extraction (multi-page, JSON-LD, prices)
+│   ├── document-parser.ts # PDF/DOCX/TXT → AI extraction for knowledge base
+│   └── website-parser.ts  # URL scraping → AI extraction (multi-page, JSON-LD, prices)
 ├── whatsapp/
 │   ├── session-manager.ts # Baileys socket lifecycle, Supabase auth state, Groq Whisper transcription
 │   ├── message-handler.ts # Delegates to conversation service
@@ -112,12 +113,12 @@ src/
    - Dedup by WhatsApp message ID
    - Skip if conversation is in `handoff` status
    - Business hours check → after-hours auto-reply
-   - `generateResponse()` → Claude API call with last 20 messages
+   - `generateResponse()` → AI call (Azure AI / Grok) with last 20 messages
    - Parse structured JSON response → extract lead info, score delta, handoff signal
    - Update lead record, score (0–100 range), and conversation summary
    - Auto-book appointment if AI included `schedule_appointment` in response
    - Trigger handoff + notifications if `needs_handoff: true`
-5. Claude response format: JSON with `reply`, `extracted_info`, `lead_score_delta`, `needs_handoff`, `handoff_reason`, `conversation_summary`
+5. AI response format: JSON with `reply`, `extracted_info`, `lead_score_delta`, `needs_handoff`, `handoff_reason`, `conversation_summary`
 
 ### API Authentication Flow
 
@@ -274,9 +275,9 @@ All tables are org-scoped with RLS policies. Server uses `SUPABASE_SERVICE_KEY` 
 | `NODE_ENV` | No | `development` | development / production |
 | `SUPABASE_URL` | **Yes** | — | Supabase project URL |
 | `SUPABASE_SERVICE_KEY` | **Yes** | — | Supabase service_role key (bypasses RLS) |
-| `ANTHROPIC_API_KEY` | **Yes** | — | Claude API key (or Databricks/Azure token) |
-| `ANTHROPIC_MODEL` | No | `claude-opus-4-6` | Claude model ID |
-| `ANTHROPIC_BASE_URL` | No | — | Proxy URL (Databricks or Azure AI Foundry) |
+| `AI_BASE_URL` | No | `https://loomi-ai.services.ai.azure.com/models` | Azure AI Model Inference endpoint |
+| `AI_API_KEY` | **Yes** | — | Azure AI API key |
+| `AI_MODEL` | No | `grok-4-1-fast-reasoning-2` | AI model ID |
 | `BAILEYS_AUTH_DIR` | No | `./auth_sessions` | Local WhatsApp auth session directory |
 | `DASHBOARD_URL` | No | `http://localhost:3000` | Dashboard URL (for CORS) |
 | `RESEND_API_KEY` | No | `''` | Resend API key for email notifications |
