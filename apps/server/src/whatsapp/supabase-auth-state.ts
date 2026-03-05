@@ -10,6 +10,22 @@ import { logger } from '../logger.js';
 
 const sb = () => getSupabase();
 
+/** Reviver that handles both Buffer formats from JSON storage:
+ *  - {type:'Buffer', data:'base64string'} (BufferJSON.replacer format)
+ *  - {type:'Buffer', data:[1,2,3]} (plain JSON.stringify format)
+ */
+function bufferReviver(_key: string, value: any): any {
+  if (value && typeof value === 'object' && value.type === 'Buffer' && value.data != null) {
+    if (typeof value.data === 'string') {
+      return Buffer.from(value.data, 'base64');
+    }
+    if (Array.isArray(value.data)) {
+      return Buffer.from(value.data);
+    }
+  }
+  return value;
+}
+
 export async function useSupabaseAuthState(orgId: string): Promise<{
   state: AuthenticationState;
   saveCreds: () => Promise<void>;
@@ -65,8 +81,8 @@ export async function useSupabaseAuthState(orgId: string): Promise<{
               if (type === 'app-state-sync-key') {
                 data[id] = proto.Message.AppStateSyncKeyData.fromObject(value);
               } else {
-                // Restore Buffers that were serialized to JSON (e.g. tctoken)
-                data[id] = JSON.parse(JSON.stringify(value), BufferJSON.reviver);
+                // Restore Buffers from JSON (handles both base64 and array formats)
+                data[id] = JSON.parse(JSON.stringify(value), bufferReviver);
               }
             }
           }
